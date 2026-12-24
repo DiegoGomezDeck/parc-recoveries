@@ -1,0 +1,22 @@
+[EXECUTIVE]
+eventBooted: // eventBooted
+eventRFC: Quit // eventRFC
+eventInstall: // eventInstall
+eventAboutToDie: // eventAboutToDie
+eventUnknown: // eventUnknown
+
+[BRAVO]
+FONT:0 TIMESROMAN 10 TIMESROMAN 12 TIMESROMAN 10
+FONT:1 TIMESROMAN 12 TIMESROMAN 14 TIMESROMAN 12
+FONT:2 LETTER 36 LETTER 36
+
+TABS: Standard tab width = 635
+MARGINS: paragraph margin = 2999,Left margin = 2999, right margin = 18591
+UPDOWN: Delta left = 1270, Delta right = 0, Delta paragraph = 0
+LEAD: Line leading = 6, Paragraph leading = 12
+SCREEN: Screen top = 25, System window end = 90, Screen bottom = 780
+OFFSET: Standard offset = 4
+
+[HARDCOPY]
+PREFERREDFORMAT: Press
+PRINTEDBY: "$"
