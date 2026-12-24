@@ -9,6 +9,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 |---|---|---|---|
 | Xerox Alto | [Gypsy](alto/gypsy/README.md) | 1975 | The editor of Larry Tesler and Timothy Mott, with cut, copy and paste and no modes |
 | Xerox Alto | [The disk of Stanford](alto/stanford-disk/README.md) | 1981 | A damaged pack of its Computer Science Department, with Neptune, Draw and Bravo, very probably the one in BYTE's photos |
+| Xerox Alto | [Mesa 5](alto/mesa-5/README.md) | 1979 | The disk of a Mesa programmer, on two packs, with compiler, binder and debugger |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

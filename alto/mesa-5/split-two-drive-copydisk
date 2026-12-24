@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+
+import sys
+
+DISK_PARAMS_REPLY = 3
+DISK_PAGE_REPLY   = 6
+DISK_BIT          = 0o2
+
+
+def word_at(stream, offset):
+    return int.from_bytes(stream[offset:offset + 2], 'big')
+
+
+def records_of(stream):
+    offset = 0
+    while offset < len(stream):
+        length = 2 * word_at(stream, offset)
+        if length == 0:
+            raise ValueError('a record of no words at byte ' + str(offset))
+        yield stream[offset:offset + length]
+        offset += length
+
+
+def drive_of(page):
+    return 1 if word_at(page, 6) & DISK_BIT else 0
+
+
+def one_drive_params(params):
+    return params[:-2] + (1).to_bytes(2, 'big')
+
+
+def split(stream):
+    drives = (bytearray(), bytearray())
+    for record in records_of(stream):
+        command = word_at(record, 2)
+        if command == DISK_PAGE_REPLY:
+            drives[drive_of(record)].extend(record)
+        else:
+            shared = one_drive_params(record) if command == DISK_PARAMS_REPLY else record
+            for drive in drives:
+                drive.extend(shared)
+    return drives
+
+
+def main(copydisk, drive0, drive1):
+    with open(copydisk, 'rb') as source:
+        drives = split(source.read())
+    for path, drive in zip((drive0, drive1), drives):
+        with open(path, 'wb') as target:
+            target.write(drive)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
