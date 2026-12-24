@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+
+import sys
+
+SECTOR_BYTES          = 534
+LABEL_START           = 6
+LABEL_USED_BYTES      = 3
+DATA_START            = 22
+PAGE_WORDS            = (SECTOR_BYTES - DATA_START) // 2
+DIRECTORY_SERIAL      = (0x8000, 100)
+FILE_ENTRY            = 1
+SPARE_WORD            = 4
+NAME_WORD             = 6
+DESCRIPTOR_SERIAL     = 5
+DESCRIPTOR_FREE_PAGES = 16
+STATUS_FREE_PAGES     = 1
+STATUS_SERIAL         = 307
+FREE_PAGES_WORDS      = 305
+
+
+class Pack:
+    def __init__(self, path):
+        self.path = path
+        with open(path, 'rb') as pack:
+            self.image = bytearray(pack.read())
+        self.pages     = self.data_pages()
+        self.directory = File(self, DIRECTORY_SERIAL)
+
+    def word(self, offset):
+        return int.from_bytes(self.image[offset:offset + 2], 'little')
+
+    def put_word(self, offset, word):
+        self.image[offset:offset + 2] = word.to_bytes(2, 'little')
+
+    def data_pages(self):
+        pages = {}
+        for sector in range(0, len(self.image), SECTOR_BYTES):
+            label                 = [self.word(sector + LABEL_START + 2 * word) for word in range(8)]
+            page, serial          = label[4], (label[6], label[7])
+            pages[(serial, page)] = sector + DATA_START
+        return pages
+
+    def used_words(self, page):
+        return self.word(self.pages[page] - DATA_START + LABEL_START + 2 * LABEL_USED_BYTES) // 2
+
+    def entries(self):
+        start = 0
+        while self.directory.has(start):
+            kind, length = divmod(self.directory.word(start), 1024)
+            if kind == FILE_ENTRY:
+                yield start
+            start += length
+
+    def file_named(self, name):
+        for entry in self.entries():
+            if self.directory.string(entry + NAME_WORD).lower() == name.lower():
+                return File(self, (self.directory.word(entry + 1), self.directory.word(entry + 2)))
+        raise ValueError(self.path + ' has no ' + name)
+
+    def clear_spare_words(self):
+        for entry in self.entries():
+            self.directory.put_word(entry + SPARE_WORD, 0)
+
+    def copy_free_pages(self):
+        descriptor = self.file_named('DiskDescriptor.')
+        status     = self.file_named('sys.stat.')
+        for word in range(FREE_PAGES_WORDS):
+            status.put_word(STATUS_FREE_PAGES + word, descriptor.word(DESCRIPTOR_FREE_PAGES + word))
+        status.put_word(STATUS_SERIAL, descriptor.word(DESCRIPTOR_SERIAL))
+
+    def save(self):
+        with open(self.path, 'wb') as pack:
+            pack.write(self.image)
+
+
+class File:
+    def __init__(self, pack, serial):
+        self.pack   = pack
+        self.serial = serial
+
+    def page_of(self, word):
+        return (self.serial, 1 + word // PAGE_WORDS)
+
+    def has(self, word):
+        page = self.page_of(word)
+        return page in self.pack.pages and word % PAGE_WORDS < self.pack.used_words(page)
+
+    def offset(self, word):
+        return self.pack.pages[self.page_of(word)] + 2 * (word % PAGE_WORDS)
+
+    def word(self, word):
+        return self.pack.word(self.offset(word))
+
+    def put_word(self, word, value):
+        self.pack.put_word(self.offset(word), value)
+
+    def byte(self, first_word, index):
+        return self.word(first_word + index // 2).to_bytes(2, 'big')[index % 2]
+
+    def string(self, first_word):
+        length = self.byte(first_word, 0)
+        return bytes(self.byte(first_word, 1 + index) for index in range(length)).decode('latin-1')
+
+
+def main(path):
+    pack = Pack(path)
+    pack.copy_free_pages()
+    pack.clear_spare_words()
+    pack.save()
+
+
+if __name__ == '__main__':
+    try:
+        main(*sys.argv[1:])
+    except ValueError as problem:
+        sys.exit(str(problem))

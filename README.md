@@ -5,6 +5,10 @@ Recipes that bring software of Xerox PARC back to life, on emulators of the mach
 Each recipe downloads original files from the archives that publish them, repairs or assembles what is missing, and says how to run the
 result. Each one also tells what was broken, how we found it, and what we have not checked.
 
+| Platform | Recovery | Year | What it is |
+|---|---|---|---|
+| Xerox Alto | [Gypsy](alto/gypsy/README.md) | 1975 | The editor of Larry Tesler and Timothy Mott, with cut, copy and paste and no modes |
+
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
 ## No Xerox files here
