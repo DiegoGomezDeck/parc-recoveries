@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+
+import sys
+
+SECTOR_BYTES      = 534
+BYTES_BEFORE_DATA = 22
+
+
+def words_of(path, first, count):
+    with open(path, 'rb') as source:
+        source.seek(2 * first)
+        words = source.read(2 * count)
+    if len(words) < 2 * count:
+        raise ValueError(path + ' has not ' + str(count) + ' words from word ' + str(first))
+    return [int.from_bytes(words[offset:offset + 2], 'big') for offset in range(0, len(words), 2)]
+
+
+def moved_statics(moves):
+    return {int(old, 8): int(new, 8) for old, new in (move.split('=') for move in moves)}
+
+
+def main(damaged, repaired, sector, source, first, count, *moves):
+    moved = moved_statics(moves)
+    words = [moved.get(word, word) for word in words_of(source, int(first), int(count))]
+    data  = b''.join(word.to_bytes(2, 'little') for word in words)
+    start = int(sector) * SECTOR_BYTES + BYTES_BEFORE_DATA
+    with open(damaged, 'rb') as pack:
+        image = bytearray(pack.read())
+    image[start:start + len(data)] = data
+    with open(repaired, 'wb') as pack:
+        pack.write(image)
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
