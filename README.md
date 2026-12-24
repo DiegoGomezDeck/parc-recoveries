@@ -12,6 +12,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | Xerox Alto | [Mesa 5](alto/mesa-5/README.md) | 1979 | The disk of a Mesa programmer, on two packs, with compiler, binder and debugger |
 | Xerox Alto | [Mesa 6](alto/mesa-6/README.md) | 1980 | Alto/Mesa 6.0 with its compiler and debugger, moved from a pack of 14 sectors that no Alto reads |
 | Xerox Alto | [Boot files](alto/boot-files/README.md) | Various | 45 programs that started with no disk: games, diagnostics, network programs |
+| Xerox Alto | [Network games](alto/netboot-games/README.md) | Not known | Iran Wars, Galaxians, Astro-roids and others that came from a boot server |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
