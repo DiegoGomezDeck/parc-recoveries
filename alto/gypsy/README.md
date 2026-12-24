@@ -43,7 +43,8 @@ its own source, `GCK.SR`. On `music.dsk` 27 entries fail it. We set that word to
 
 ## Use it
 
-We ran it on an Alto I with 1K of control RAM, in our own emulator, Interim. We have not tried it on ContrAlto.
+We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I and as an Alto II with 1K of control RAM, and on our own
+emulator, Interim, as an Alto I. For ContrAlto 2 we used its core with a small program of ours in place of its windows. Load `gypsy.dsk` in drive 0.
 
 1. Answer the date with `12/18 1200` and Return.
 2. Type `gypsy` and Return. The File Cabinet appears in about 15 seconds.
@@ -52,7 +53,8 @@ We ran it on an Alto I with 1K of control RAM, in our own emulator, Interim. We 
 5. Esc cuts, to the Waste Basket at the bottom. Shift+Esc pastes, as many times as you want.
 6. Ctrl+B makes the selection bold. *File* saves the document.
 
-We saw all of that work, and the text was there after leaving Gypsy and starting it again. We have not tried printing, the cassette or the keyset.
+We saw all of that work on Interim, where the text was there after leaving Gypsy and starting it again. On ContrAlto 2 we opened a document, typed,
+selected, cut and pasted. We have not tried printing, the cassette or the keyset.
 
 The [manual of April 1975](https://archive.org/details/bitsavers_xeroxaltomnTypescriptSystemApr75_537724) explains the rest. Its first page warns
 that PARC's own copy was "for playing only".
