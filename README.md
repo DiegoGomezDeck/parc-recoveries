@@ -15,6 +15,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | Xerox Alto | [Network games](alto/netboot-games/README.md) | Not known | Iran Wars, Galaxians, Astro-roids and others that came from a boot server |
 | Xerox Alto | [FRED and PrePress](alto/fred/README.md) | 1978 to 1982 | Draw a letter with curves, turn it into a font, and write with it in Bravo |
 | Xerox Alto | [JaM](alto/jam/README.md) | 1981 | The language of John Warnock and Martin Newell that came before PostScript |
+| Xerox Alto | [Griffin](alto/griffin/README.md) | 1981 | An illustrator for color printers, with eight pictures drawn at PARC |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
