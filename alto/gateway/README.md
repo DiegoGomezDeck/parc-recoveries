@@ -22,7 +22,7 @@ with these changes:
 - **`NewGateway.txt`.** We wrote it with Xerox's syntax: net 1, host 1, and the time zone of Madrid. As in Xerox's own, the screen is off. With the screen on, on
   Interim, the boot files arrived cut short: the Alto had no time left for the network. We deduce from the microcode that a real one does the same.
 - **`Pup-Network.directory`.** The names of the machines. We wrote `Pup-Network.txt` and compiled it with Xerox's own compiler, `BuildUnivDirectory.run`. The
-  names are Gateway (`1#1#`), Alan (`1#101#`), Adele (`1#102#`) and Dan (`1#103#`).
+  names are Gateway (`1#1#`), Alan (`1#101#`), Adele (`1#102#`) and Dan (`1#103#`), and, for [the mail](../mail/README.md), Ivy (`1#3#`) and PA (`1#3#7`).
 - **`RunMesa.run` and the font** come from `MesaProg.BFS`, the museum's copy of a Mesa disk. An older `RunMesa` does not accept the Gateway.
 
 ## Build the pack

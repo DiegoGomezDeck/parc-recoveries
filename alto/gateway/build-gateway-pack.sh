@@ -10,7 +10,7 @@ trap 'rm -rf "$WORK"' EXIT
 readonly PACK="${1:-gateway.dsk44}"
 readonly MESA_COPYDISK_URL="https://xeroxalto.computerhistory.org/Indigo/BasicDisks/MesaProg.BFS!12"
 readonly MESA_COPYDISK_SHA256="f9eea0906468bee1b2241656cc74c42e77936641bb404e9b6b49ba4727d777a3"
-readonly PACK_SHA256="d8265d42226901c39db785f5d7857cd63d263cb5b1eb1521fed05a9a371703b6"
+readonly PACK_SHA256="31250fc39ee450d688c4b0ed3500c1112290d1b8a8a906e22fd803c601aa9e24"
 
 insert_gateway_files() {
   local url name sha256

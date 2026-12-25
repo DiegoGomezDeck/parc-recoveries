@@ -21,6 +21,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/ale/README.md"><img src="alto/ale/images/thumbnail.png" width="160" alt="ALE"></a> | Xerox Alto II with 3K of control RAM | [ALE](alto/ale/README.md) | 1980 | An editor of plans to scale, with the plan of a kitchen |
 | <a href="alto/proofreader/README.md"><img src="alto/proofreader/images/thumbnail.png" width="160" alt="ProofReader"></a> | Xerox Alto I and II | [ProofReader](alto/proofreader/README.md) | 1976 | A spelling checker with 35,000 words in a B-tree |
 | <a href="alto/gateway/README.md"><img src="alto/gateway/images/thumbnail.png" width="160" alt="The Gateway and NetExec"></a> | Xerox Alto II with 3K of control RAM, and a second Alto I or II | [The Gateway and NetExec](alto/gateway/README.md) | 1982 | The server that gave programs over the network to Altos whose disks did not have them |
+| <a href="alto/mail/README.md"><img src="alto/mail/images/thumbnail.png" width="160" alt="The mail of PARC"></a> | Xerox Alto II, four of them: one with 3K of control RAM | [Mail: Laurel and IFS](alto/mail/README.md) | 1984 | A letter from one Alto to another, through the file server that kept the mail |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
