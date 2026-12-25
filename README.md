@@ -18,6 +18,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | Xerox Alto | [Griffin](alto/griffin/README.md) | 1981 | An illustrator for color printers, with eight pictures drawn at PARC |
 | Xerox Alto | [Poppy](alto/poppy/README.md) | 1978 | Documents joined by links that you click, with a Back button, by Ronald Rivest |
 | Xerox Alto | [BravoX](alto/bravox/README.md) | 1981 | The successor of Bravo, with menus, a ruler and looks, by the people who later made Microsoft Word |
+| Xerox Alto | [ALE](alto/ale/README.md) | 1980 | An editor of plans to scale, with the plan of a kitchen |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
