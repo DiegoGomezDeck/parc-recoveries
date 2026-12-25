@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+
+import re
+import sys
+
+START        = '*start*\n'
+STAMP        = START + '%05d %05d US \n'
+STAMP_LENGTH = len(STAMP % (0, 0))
+ENCODING     = 'latin-1'
+
+
+def alto_text_of(text):
+    return re.sub('{(.*?)}', '\1\\1\2', text).replace('\n', '\r')
+
+
+def stamped(message):
+    return alto_text_of(STAMP % (STAMP_LENGTH + len(message), STAMP_LENGTH)) + message
+
+
+def text_of(path):
+    with open(path, encoding=ENCODING, newline='') as file:
+        return file.read()
+
+
+def main(messages_path, mail_file_path, *ending_path):
+    messages      = [alto_text_of(message) for message in text_of(messages_path).split(START)[1:]]
+    messages[-1] += ''.join(map(text_of, ending_path))
+    with open(mail_file_path, 'w', encoding=ENCODING, newline='') as mail_file:
+        mail_file.write(''.join(map(stamped, messages)))
+
+
+main(*sys.argv[1:])

@@ -1,0 +1,24 @@
+*start*
+Subject: Finished / Starting Material / Wafers
+UniqueID: 34 - 100000001
+ThisID: 34 - 100000001
+*start*
+Subject: NotStarted / Initial Oxidation / Furnace
+UniqueID: 34 - 100000002
+ThisID: 34 - 100000002
+*start*
+Subject: NotStarted / Nitride Deposition / LPCVD
+UniqueID: 34 - 100000003
+ThisID: 34 - 100000003
+*start*
+Subject: NotStarted / Field Mask / Expose
+UniqueID: 34 - 100000004
+ThisID: 34 - 100000004
+*start*
+Subject: NotStarted / Etch Nitride / Etch
+UniqueID: 34 - 100000005
+ThisID: 34 - 100000005
+*start*
+Subject: NotStarted / Field Oxidation / Furnace
+UniqueID: 34 - 100000006
+ThisID: 34 - 100000006

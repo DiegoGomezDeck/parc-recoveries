@@ -8,8 +8,6 @@ source "$ROOT/../shared/diablo44.sh"
 trap 'rm -rf "$WORK"' EXIT
 
 readonly PACK="${1:-gateway.dsk44}"
-readonly MESA_COPYDISK_URL="https://xeroxalto.computerhistory.org/Indigo/BasicDisks/MesaProg.BFS!12"
-readonly MESA_COPYDISK_SHA256="f9eea0906468bee1b2241656cc74c42e77936641bb404e9b6b49ba4727d777a3"
 readonly PACK_SHA256="31250fc39ee450d688c4b0ed3500c1112290d1b8a8a906e22fd803c601aa9e24"
 
 insert_gateway_files() {
@@ -21,10 +19,7 @@ insert_gateway_files() {
 }
 
 insert_mesa_files() {
-  download "$MESA_COPYDISK_URL" "$WORK/mesa-prog" "$MESA_COPYDISK_SHA256"
-  "$WORK/par-diablo31" -1 "$WORK/mesa-prog" -ibfs -wfp -rw > "$WORK/read.log"
-  "$WORK/par-diablo31" -1 "$WORK/mesa-prog" -e RunMesa.run. "$WORK/RunMesa.run" >> "$WORK/par.log"
-  "$WORK/par-diablo31" -1 "$WORK/mesa-prog" -e MesaFont.strike. "$WORK/MesaFont.strike" >> "$WORK/par.log"
+  extract_from_mesa_disk RunMesa.run MesaFont.strike
   insert_file "$WORK/pack" "$WORK/RunMesa.run" RunMesa.run.
   insert_file "$WORK/pack" "$WORK/MesaFont.strike" MesaFont.strike.
   insert_file "$WORK/pack" "$WORK/MesaFont.strike" SysFont.strike.

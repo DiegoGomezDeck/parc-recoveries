@@ -1,0 +1,7 @@
+Registry: PA
+LaurelSupport: Alan
+Cholla: Yes
+Workstation: Alto1.cholla
+ChollaDL: Cholla^.cholla
+ChollaArchive: [Ivy]<Cholla>
+Editor: Modeless

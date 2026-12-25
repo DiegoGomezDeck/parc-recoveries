@@ -1,0 +1,14 @@
+*start*
+Subject: Current version is 1
+CurrentVersion: 1
+UniqueID: 34 - 100000013
+ThisID: 34 - 100000013
+*start*
+Tube: {number}
+FrontOxide: {thickness}
+CenterOxide: {thickness}
+RearOxide: {thickness}
+QuantityOut: {quantity}
+Comment: {comments}
+UniqueID: 34 - 100000014
+ThisID: 34 - 100000014

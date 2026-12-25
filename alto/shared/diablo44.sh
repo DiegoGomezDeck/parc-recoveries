@@ -9,6 +9,8 @@ readonly CREATION_TIME="315532800"
 readonly ALTO_FILES_COMMIT="04de73a891b9ff0d2f9b8d4824d3349e50c86ca5"
 readonly ALTO_FILES_URL="https://raw.githubusercontent.com/hsnaves/alto_files/$ALTO_FILES_COMMIT"
 readonly OS_PACK_SHA256="1bf1b229a567c1f9551fc77bc7662ad7317ae1094fa158528466850f79f9761c"
+readonly MESA_COPYDISK_URL="https://xeroxalto.computerhistory.org/Indigo/BasicDisks/MesaProg.BFS!12"
+readonly MESA_COPYDISK_SHA256="f9eea0906468bee1b2241656cc74c42e77936641bb404e9b6b49ba4727d777a3"
 readonly OS_FILES="Sys.Boot. Executive.Run. SysFont.Al. Swat. Swatee. SYS.ERRORS. user.cm."
 
 download() {
@@ -58,6 +60,15 @@ format_pack_with_os() {
 insert_file() {
   local pack="$1" file="$2" name="$3"
   "$WORK/par-diablo44" -1 "$pack" -i "$file" "$name" -rw >> "$WORK/par.log"
+}
+
+extract_from_mesa_disk() {
+  local name
+  download "$MESA_COPYDISK_URL" "$WORK/mesa-prog" "$MESA_COPYDISK_SHA256"
+  "$WORK/par-diablo31" -1 "$WORK/mesa-prog" -ibfs -wfp -rw > "$WORK/read.log"
+  for name in "$@"; do
+    "$WORK/par-diablo31" -1 "$WORK/mesa-prog" -e "$name." "$WORK/$name" >> "$WORK/par.log"
+  done
 }
 
 deliver_pack() {
