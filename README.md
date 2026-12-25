@@ -25,6 +25,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/cholla/README.md"><img src="alto/cholla/images/thumbnail.png" width="160" alt="Cholla"></a> | Xerox Alto I and II | [Cholla](alto/cholla/README.md) | 1984 | The program of the chip factory of PARC: lots of wafers, their steps and the recipes of the furnace |
 | <a href="alto/ugh/README.md"><img src="alto/ugh/images/thumbnail.png" width="160" alt="UGH"></a> | Xerox Alto I and II | [UGH](alto/ugh/README.md) | 1976 | An outline editor in the style of NLS, with the mouse in one hand and the keyset in the other |
 | <a href="alto/viewdata/README.md"><img src="alto/viewdata/images/thumbnail.png" width="160" alt="ViewData"></a> | Xerox Alto I and II | [ViewData](alto/viewdata/README.md) | 1977 | A table of numbers, drawn as a surface in 3D and seen from the side you choose |
+| <a href="alto/laurel-basic/README.md"><img src="alto/laurel-basic/images/thumbnail.png" width="160" alt="BASIC inside Laurel"></a> | Xerox Alto II with 3K of control RAM | [BASIC and Kal](alto/laurel-basic/README.md) | 1983 | BASIC and a kaleidoscope, inside the mail program Laurel |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
