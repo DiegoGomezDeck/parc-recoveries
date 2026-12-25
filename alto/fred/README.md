@@ -39,7 +39,7 @@ our own `user.cm`: Times Roman, which is there, and `LETTER 36`, the font you ar
 ## Use it
 
 We ran it as an Alto II XM with 1K of control RAM, on [ContrAlto 2](https://github.com/jdersch/Contralto2) and on our own emulator, Interim. For ContrAlto 2 we used its core with a small
-program of ours in place of its windows. Load `fred.dsk` in drive 0, as a Diablo 31.
+program of ours in place of its windows. On ContrAlto 2 set as an Alto I, FRED starts; we did not draw the letter there. Load `fred.dsk` in drive 0, as a Diablo 31.
 
 On the mouse of the Alto, RED is the left button, YELLOW the middle one and BLUE the right one.
 

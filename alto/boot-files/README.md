@@ -24,7 +24,7 @@ It writes `alto-boots.dsk44`, and checks that it has the sha256 it had for us. T
 ## Use it
 
 We ran it on an Alto II XM with 1K of control RAM, on [ContrAlto 2](https://github.com/jdersch/Contralto2) and on our own emulator, Interim. For ContrAlto 2 we used its core with a small
-program of ours in place of its windows.
+program of ours in place of its windows. On ContrAlto 2 set as an Alto I we started only `KeyTest.boot`, and it works.
 
 Load `alto-boots.dsk44` in drive 0, as a Diablo 44, and type `BootFrom` and a name. To come back, start the Alto again.
 

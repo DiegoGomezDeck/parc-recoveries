@@ -30,7 +30,7 @@ the files one by one. It leaves out five that belong to the old pack itself, suc
 ## Use it
 
 We ran it on an Alto II XM with 1K of control RAM, on [ContrAlto 2](https://github.com/jdersch/Contralto2) and on our own emulator, Interim. For ContrAlto 2 we used its core with a small
-program of ours in place of its windows.
+program of ours in place of its windows. On ContrAlto 2 set as an Alto I, `Mesa PressOut triarithimpl triangles` runs too.
 
 1. Load `mesa6.dsk44` in drive 0, as a Diablo 44.
 2. The operating system has to be installed once: type `Install`, answer `n` to the long dialog, Return to your name and to the name of the disk, and `n` to the password. The Alto starts

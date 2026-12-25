@@ -42,7 +42,7 @@ So this is a repair, not the original page. We know of no other copy of this ver
 ## Use it
 
 We ran it on an Alto II XM with 1K of control RAM, on [ContrAlto 2](https://github.com/jdersch/Contralto2) and on our own emulator, Interim. For
-ContrAlto 2 we used its core with a small program of ours in place of its windows. Load `stanford.dsk` in drive 0.
+ContrAlto 2 we used its core with a small program of ours in place of its windows. On ContrAlto 2 set as an Alto I we logged in and opened Neptune too. Load `stanford.dsk` in drive 0.
 
 1. Wait for `User Name:`, about 40 seconds. It looks for a server on the network first.
 2. With no server, any name and any password will do: `alan` and Return for both.

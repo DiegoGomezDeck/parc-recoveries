@@ -38,7 +38,7 @@ The script turns it back into a pack with `par`, of [palo](https://github.com/hs
 ## Use it
 
 We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto II with 1K of control RAM; we used its core with a small program of ours in place of its
-windows. Load `proofreader.dsk` in drive 0.
+windows. Set as an Alto I, it checks `typo.txt` too. Load `proofreader.dsk` in drive 0.
 
 1. Type `Bravo` and Return.
 2. Type `i`, then a text with mistakes, and Esc. We wrote `The quik brown fox jumps over the lazy dgo.` and `Xerox Alto computer sentense.`
