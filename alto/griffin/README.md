@@ -6,6 +6,12 @@ this version of the program is of December.
 
 This recipe puts it on a pack for an emulated Xerox Alto, with eight pictures from PARC. One of them, `AltoCover`, shows three Altos joined by a ring.
 
+<img src="images/griffins.png" width="48%" alt="Three griffins drawn with Griffin">
+<img src="images/altos.png" width="48%" alt="Three Altos joined by a ring">
+<img src="images/cat.png" width="48%" alt="A cat drawn with Griffin">
+
+Three of the pictures of PARC: griffins, three Altos on a ring, and a cat.
+
 **There is no Xerox software here**, only a script, a list of addresses and these notes. The script downloads the files from the sites that publish them. The
 Computer History Museum offers its files for non-commercial use only: read its terms before you run the script. The pictures have authors too.
 

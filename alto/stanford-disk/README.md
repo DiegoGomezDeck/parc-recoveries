@@ -6,6 +6,11 @@ A disk pack of the Computer Science Department of Stanford, which had Altos give
 
 The image is public, in the collection of [bitsavers](http://www.bitsavers.org/), but every command that we typed hung it. The recipe repairs that.
 
+<img src="images/damaged.png" width="48%" alt="The damaged disk, hung after typing Neptune">
+<img src="images/repaired.png" width="48%" alt="Neptune open on the repaired disk">
+
+The damaged disk, hung after typing `Neptune`, and the repaired one.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the files from the sites that publish them. The Computer
 History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

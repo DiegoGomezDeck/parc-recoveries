@@ -7,6 +7,11 @@ philosophically very much like Word", although "of course we wrote Word from scr
 
 This recipe rebuilds the disk that Xerox gave to its users, with version 6.0.1Z, of May 8, 1981, its fonts, Chat, Empress and Neptune.
 
+<img src="images/paragraph-menu.png" width="48%" alt="The paragraph menu of BravoX, with its ruler, over a centered title">
+<img src="images/character-menu.png" width="48%" alt="The character menu of BravoX, with faces and sizes">
+
+The paragraph menu, with its ruler, and the character menu.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the disk from the site that publishes it. The
 Computer History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

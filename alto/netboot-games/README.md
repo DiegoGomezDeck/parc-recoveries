@@ -4,6 +4,11 @@ Nine programs that an Alto loaded from a boot server, by number: 1012 was Iran W
 collection of bitsavers, but with no server and no pack there was no way to start them. This recipe puts them on a Diablo 44 pack. Iran Wars is not in the
 museum's archive of the Alto.
 
+<img src="images/iran-wars.png" width="48%" alt="Iran Wars">
+<img src="images/galaxians.png" width="48%" alt="Galaxians">
+
+Iran Wars and Galaxians.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the files from the sites that publish them. The Computer
 History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

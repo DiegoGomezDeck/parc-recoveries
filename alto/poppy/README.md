@@ -10,6 +10,13 @@ It came with the root of a "documentation net", kept on a file server that every
 
 This recipe puts Poppy and that net on a pack for an emulated Xerox Alto.
 
+<img src="images/net.png" width="48%" alt="The root of the documentation net in Poppy, with links in boldface">
+<img src="images/poppy.png" width="48%" alt="The document of Poppy">
+<img src="images/how-to.png" width="48%" alt="How to be a Poppy user">
+<img src="images/new-link.png" width="48%" alt="The root of the net with a new link, Fonts">
+
+The root of the net, two clicks through two more documents, and the root again with a link we added, `Fonts`.
+
 **There is no Xerox software here**, only a script, two lists of addresses and these notes. The script downloads the files from the sites that publish them. The
 Computer History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

@@ -2,6 +2,10 @@
 
 Alto/Mesa 6.0, of October 1980, with its compiler, binder and debugger, on a Diablo 44 pack that an Alto can read.
 
+<img src="images/triangles.png" width="400" alt="Triangles drawn by a Mesa 6 program">
+
+The program `triangles`, on Alto/Mesa 6.0.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the files from the sites that publish them. The Computer
 History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

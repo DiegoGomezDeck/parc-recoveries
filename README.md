@@ -25,11 +25,11 @@ There is one folder per platform and, inside it, one per recovery. The Alto come
 
 ## No Xerox files here
 
-This repository has only scripts, lists of addresses and notes. The files come from the
+This repository has only scripts, lists of addresses, notes and screenshots of the programs running. The files come from the
 [Xerox PARC archive](https://xeroxparcarchive.computerhistory.org/index.html) of the Computer History Museum, which offers them
 "for non-commercial use only", and from other public collections, which each recipe names. Read their terms before you run a recipe, and please
 do not publish the disks you build without checking that you may.
 
 ## License
 
-[MIT](LICENSE), for our scripts and notes. It does not cover the files that the scripts download.
+[MIT](LICENSE), for our scripts and notes. It does not cover the files that the scripts download, or the programs and pictures that the screenshots show.

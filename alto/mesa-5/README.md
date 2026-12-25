@@ -3,6 +3,10 @@
 Mesa was the language of PARC for large programs, with modules, strong types and processes. This is the disk of a programmer of Alto/Mesa 5.0, of
 November 1979: compiler, binder, debugger, Bravo 7.5 and Neptune, on two Diablo 44 packs.
 
+<img src="images/tachy.png" width="400" alt="Black shapes drawn by a Mesa 5 program">
+
+The program `tachy`, on Alto/Mesa 5.0.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the files from the sites that publish them. The Computer
 History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

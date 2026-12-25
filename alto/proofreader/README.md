@@ -10,6 +10,11 @@ a chance". In September 1977 McCreight published [Pagination of B*-trees with va
 
 This recipe rebuilds the disk that Xerox gave to its users, with ProofReader, its dictionary and Bravo to write.
 
+<img src="images/bravo.png" width="48%" alt="A text with three mistakes in Bravo">
+<img src="images/proofreader.png" width="48%" alt="ProofReader lists quik, dgo and sentense">
+
+A text with three mistakes, and ProofReader finding them.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the disk from the site that publishes it. The
 Computer History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

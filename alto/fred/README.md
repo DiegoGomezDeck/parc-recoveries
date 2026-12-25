@@ -6,6 +6,13 @@ and then write with it.
 
 The programs say when they were made: FRED in January 1978, with a patch of April 1980; PrePress 2.5 in January 1982; Bravo 7.6 in September 1982.
 
+<img src="images/curves.png" width="48%" alt="The letter D as curves in FRED">
+<img src="images/frame.png" width="48%" alt="The letter D with its frame in FRED">
+<img src="images/dots.png" width="48%" alt="The letter D as dots in PrePress">
+<img src="images/bravo.png" width="48%" alt="The letter D written in Bravo">
+
+A letter from curves to text: curves, frame, dots and Bravo.
+
 **There is no Xerox software here**, only a script, a list of addresses, a settings file and these notes. The script downloads the files from the sites that
 publish them. The Computer History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

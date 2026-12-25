@@ -8,6 +8,13 @@ We know of no published image of its disk. But the program is in the
 sources in BCPL. This recipe puts those files on a disk pack for an emulated Xerox Alto. The screen says
 `G Y P S Y 8/17/75`.
 
+<img src="images/file-cabinet.png" width="48%" alt="The file cabinet of Gypsy">
+<img src="images/selected.png" width="48%" alt="Text selected in Gypsy">
+<img src="images/cut.png" width="48%" alt="The text after a cut">
+<img src="images/pasted.png" width="48%" alt="The text after a paste">
+
+The file cabinet, and then text selected, cut and pasted.
+
 **There is no Xerox software here**, only a script, a list of addresses and these notes. The script downloads the files from the sites that
 publish them. The museum offers its files
 ["for non-commercial use only"](https://xeroxparcarchive.computerhistory.org/index.html), under

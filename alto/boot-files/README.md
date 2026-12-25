@@ -4,6 +4,10 @@ An Alto could start a program with no disk: it asked the network for a boot file
 start them from. This recipe puts 45 on a Diablo 44 pack: games, diagnostics, network programs and three versions of the operating system. Of the other
 17, 14 were already on other public packs or were copies, and 3 are of Smalltalk-76.
 
+<img src="images/keytest.png" width="400" alt="KeyTest draws the keyboard of the Alto">
+
+`KeyTest`, which draws the keyboard and shows each key you press.
+
 **There is no Xerox software here**, only a script and these notes. The script downloads the files from the sites that publish them. The Computer
 History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

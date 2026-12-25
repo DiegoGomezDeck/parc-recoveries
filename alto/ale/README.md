@@ -5,6 +5,10 @@ is the plan of a kitchen, with its walls, counters and a laundry shed. The archi
 
 This recipe puts both on a pack for an emulated Xerox Alto.
 
+<img src="images/kitchen.png" width="400" alt="The plan of a kitchen, with walls, counters and dashed lines">
+
+The drawing that came with ALE.
+
 **There is no Xerox software here**, only a script, a list of addresses and these notes. The script downloads the files from the sites that publish them. The
 Computer History Museum offers its files for non-commercial use only: read its terms before you run the script.
 

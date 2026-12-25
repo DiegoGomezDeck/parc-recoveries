@@ -6,6 +6,11 @@ If you know PostScript you can already read it: `.moveto`, `.translate`, `.rotat
 
 This recipe puts it on a pack for an emulated Xerox Alto. The screen says `JaM of 10-Feb-81`.
 
+<img src="images/tree.png" width="48%" alt="The word TREE drawn with smaller TREEs">
+<img src="images/rays.png" width="48%" alt="120 rays around a point">
+
+The program `tree.jam`, and the 120 rays of the example below.
+
 **There is no Xerox software here**, only a script, a list of addresses and these notes. The script downloads the files from the sites that publish them. The
 Computer History Museum offers its files for non-commercial use only: read its terms before you run the script.
 
