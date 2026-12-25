@@ -23,6 +23,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/gateway/README.md"><img src="alto/gateway/images/thumbnail.png" width="160" alt="The Gateway and NetExec"></a> | Xerox Alto II with 3K of control RAM, and a second Alto I or II | [The Gateway and NetExec](alto/gateway/README.md) | 1982 | The server that gave programs over the network to Altos whose disks did not have them |
 | <a href="alto/mail/README.md"><img src="alto/mail/images/thumbnail.png" width="160" alt="The mail of PARC"></a> | Xerox Alto II, four of them: one with 3K of control RAM | [Mail: Laurel and IFS](alto/mail/README.md) | 1984 | A letter from one Alto to another, through the file server that kept the mail |
 | <a href="alto/cholla/README.md"><img src="alto/cholla/images/thumbnail.png" width="160" alt="Cholla"></a> | Xerox Alto I and II | [Cholla](alto/cholla/README.md) | 1984 | The program of the chip factory of PARC: lots of wafers, their steps and the recipes of the furnace |
+| <a href="alto/ugh/README.md"><img src="alto/ugh/images/thumbnail.png" width="160" alt="UGH"></a> | Xerox Alto I and II | [UGH](alto/ugh/README.md) | 1976 | An outline editor in the style of NLS, with the mouse in one hand and the keyset in the other |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

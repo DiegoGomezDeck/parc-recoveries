@@ -1,0 +1,12 @@
+The Alto at PARC
+  Hardware
+    Bitmap display, 606 by 808
+    Mouse and keyset
+    Ethernet
+  Software
+    Bravo, the first WYSIWYG editor
+    Smalltalk, objects and windows
+    UGH, for people addicted to NLS
+  Printing
+    Dover, a laser printer
+    HyType, a daisy wheel
