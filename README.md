@@ -28,6 +28,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/laurel-basic/README.md"><img src="alto/laurel-basic/images/thumbnail.png" width="160" alt="BASIC inside Laurel"></a> | Xerox Alto II with 3K of control RAM | [BASIC and Kal](alto/laurel-basic/README.md) | 1983 | BASIC and a kaleidoscope, inside the mail program Laurel |
 | <a href="alto/dds/README.md"><img src="alto/dds/images/thumbnail.png" width="160" alt="DDS"></a> | Xerox Alto I and II | [DDS](alto/dds/README.md) | 1980 | A file manager with the mouse, which also draws what fills the disk |
 | <a href="alto/menuedit/README.md"><img src="alto/menuedit/images/thumbnail.png" width="160" alt="MenuEdit"></a> | Xerox Alto I and II | [MenuEdit](alto/menuedit/README.md) | 1978 | You draw the menu of your program with the mouse, and it writes the code |
+| <a href="alto/crumple/README.md"><img src="alto/crumple/images/thumbnail.png" width="160" alt="Crumple"></a> | Xerox Alto I and II | [Crumple](alto/crumple/README.md) | 1977 | Compresses a file and locks it with a key |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
