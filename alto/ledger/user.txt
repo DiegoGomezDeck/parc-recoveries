@@ -1,0 +1,46 @@
+[EXECUTIVE]
+eventBooted: // eventBooted
+eventRFC: Quit // eventRFC
+eventInstall: // eventInstall
+eventAboutToDie: // eventAboutToDie
+eventUnknown: // eventUnknown
+
+[LEDGER]
+SAL: -Salary
+REC: -"Other/income"
+TR: -"Total/income"
+GR: Groceries
+OUT: "Eating/out"
+HOU: Housing
+UT: "Light/and phone"
+CLO: Clothing
+MED: Medical
+CAR: "Car and/trips"
+BOOK: Books
+TOY: Toys
+TAX: Taxes
+SAV: Savings
+MISC: Misc
+TE: "Total/expense"
+
+[TOTALCOLUMNS]
+TR: "SAL + REC"
+TE: "GR + OUT + HOU + UT + CLO + MED + CAR + BOOK + TOY + TAX + SAV + MISC"
+
+[BRAVO]
+N.INIT:"{6,1,0,0}g'@1@@G[@1]@@E"
+
+FONT:0 GACHA 10 GACHA 10
+FONT:1 TIMESROMAN 10 TIMESROMAN 12 TIMESROMAN 10
+
+TABS: Standard tab width = 1792
+MARGINS: paragraph margin = 2998,Left margin = 2998, right margin = 19050
+UPDOWN: Delta left = 1270, Delta right = 0, Delta paragraph = 0
+LEAD: Line leading = 6, Paragraph leading = 12
+SCREEN: Screen top = 25, System window end = 90, Screen bottom = 780
+OFFSET: Standard offset = 4
+
+[HARDCOPY]
+PREFERREDFORMAT: Press
+PRINTEDBY: "$"
+PRESS: 102#

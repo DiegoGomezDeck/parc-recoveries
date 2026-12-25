@@ -29,6 +29,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/dds/README.md"><img src="alto/dds/images/thumbnail.png" width="160" alt="DDS"></a> | Xerox Alto I and II | [DDS](alto/dds/README.md) | 1980 | A file manager with the mouse, which also draws what fills the disk |
 | <a href="alto/menuedit/README.md"><img src="alto/menuedit/images/thumbnail.png" width="160" alt="MenuEdit"></a> | Xerox Alto I and II | [MenuEdit](alto/menuedit/README.md) | 1978 | You draw the menu of your program with the mouse, and it writes the code |
 | <a href="alto/crumple/README.md"><img src="alto/crumple/images/thumbnail.png" width="160" alt="Crumple"></a> | Xerox Alto I and II | [Crumple](alto/crumple/README.md) | 1977 | Compresses a file and locks it with a key |
+| <a href="alto/ledger/README.md"><img src="alto/ledger/images/thumbnail.png" width="160" alt="Ledger"></a> | Xerox Alto I and II | [Ledger](alto/ledger/README.md) | 1981 | The account book of a home, from a list of its checks |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

@@ -1,0 +1,30 @@
+Year 80
+Checkfirst
+101	1/2	The landlord	350 hou
+102	1/4	Corner grocery	41.35 gr
+103	1/7	Shoe shop	28.50 clo
+104	1/9	Power company	31.20 ut (December)
+105	1/11	Corner grocery	53.80 gr/12.50 toy (a kite)
+0	1/15	Paycheck	-541 sal/110 tax/49 sav
+106	1/18	Garage	64.75 car (new tyre)
+107	1/22	Telephone company	18.90 ut
+108	1/24	The noodle house	14.20 out
+109	1/29	Corner grocery	47.05 gr
+0	1/31	Paycheck	-541 sal/110 tax/49 sav
+110	2/1	The landlord	350 hou
+111	2/5	Corner grocery	58.10 gr
+112	2/8	Dentist	35T med
+113	2/12	The bookshop	21.40 book/6.95 toy (a puzzle)
+0	2/15	Paycheck	-541 sal/110 tax/49 sav
+0	2/16	Sold the old bicycle	-40 rec
+114	2/19	Power company	36.60 ut
+115	2/21	Corner grocery	62.25 gr
+116	2/23	Train to the coast	44 car/23.80 out
+0	2/29	Paycheck	-541 sal/110 tax/49 sav
+117	3/1	The landlord	350 hou
+118	3/6	Corner grocery	39.90 gr
+119	3/10	Winter coat, on sale	47.50 clo
+0	3/15	Paycheck	-541 sal/110 tax/49 sav
+120	3/18	Telephone company	22.15 ut
+121	3/22	Birthday party	33.40 gr/18 toy (a train)/9.60 misc (candles)
+0	3/31	Paycheck	-541 sal/110 tax/49 sav
