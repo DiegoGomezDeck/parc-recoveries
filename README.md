@@ -17,6 +17,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | Xerox Alto | [JaM](alto/jam/README.md) | 1981 | The language of John Warnock and Martin Newell that came before PostScript |
 | Xerox Alto | [Griffin](alto/griffin/README.md) | 1981 | An illustrator for color printers, with eight pictures drawn at PARC |
 | Xerox Alto | [Poppy](alto/poppy/README.md) | 1978 | Documents joined by links that you click, with a Back button, by Ronald Rivest |
+| Xerox Alto | [BravoX](alto/bravox/README.md) | 1981 | The successor of Bravo, with menus, a ruler and looks, by the people who later made Microsoft Word |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
