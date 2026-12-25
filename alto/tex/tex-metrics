@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+
+import struct
+import sys
+
+MICAS_PER_INCH    = 2540
+DOTS_PER_INCH     = 384
+POINTS_PER_INCH   = 72
+TEX_POINTS        = 72.27
+CHARACTERS        = 128
+WIDTHS            = 64
+HEIGHTS           = 32
+DEPTHS            = 32
+NAME_BYTES        = 20
+ITALIC            = 1
+SLANT_OF_ITALICS  = 200
+KINDS             = {'roman': 1, 'italic': 2, 'symbol': 3, 'mathex': 4}
+
+
+def signed(word):
+    return word - 0x10000 if word & 0x8000 else word
+
+
+class Table:
+    def __init__(self, dimensions, limit):
+        self.entries = sorted(set(dimensions) | {0})
+        while len(self.entries) > limit:
+            self.drop_the_closest()
+
+    def drop_the_closest(self):
+        inner = range(1, len(self.entries) - 1)
+        self.entries.pop(min(inner, key=lambda index: self.entries[index + 1] - self.entries[index]))
+
+    def index_of(self, dimension):
+        return min(range(len(self.entries)), key=lambda index: abs(self.entries[index] - dimension))
+
+
+class AltoMetrics:
+    def __init__(self, name, micas, face, kind):
+        self.name       = name
+        self.micas      = micas
+        self.face       = face
+        self.kind       = kind
+        self.characters = [0, 0] * CHARACTERS
+        self.widths     = [0]
+        self.heights    = [0]
+        self.depths     = [0]
+        self.italics    = [0]
+        self.kerns      = []
+        self.ligatures  = []
+        self.extensions = []
+        self.parameters = []
+
+    def add_character(self, code, width, height, depth, tail=0):
+        self.characters[2 * code:2 * code + 2] = [width << 10 | height << 5 | depth, tail]
+
+    def tables(self):
+        return [self.widths, self.heights, self.depths, self.italics, self.kerns, self.ligatures, self.extensions, self.parameters]
+
+    def bytes(self):
+        title = bytes([len(self.name)]) + self.name.encode('ascii')
+        words = [self.micas, self.kind << 8 | self.face] + [len(table) for table in self.tables()] + self.characters
+        for table in self.tables():
+            words = words + [entry & 0xFFFF for entry in table]
+        return title.ljust(NAME_BYTES, b'\0') + struct.pack('>%dH' % len(words), *words)
+
+
+class DoverFonts:
+    FAMILY         = (1,)
+    CHARACTERS     = (3, 5)
+    SIZE_TOLERANCE = 9
+    WORDS_PER_CHAR = 8
+    NO_CHARACTER   = 0xFFFF
+
+    def __init__(self, path):
+        self.path = path
+        with open(path, 'rb') as fonts:
+            stream = fonts.read()
+        self.words = struct.unpack('>%dH' % (len(stream) // 2), stream)
+
+    def index(self, kinds):
+        at = 0
+        while self.words[at]:
+            length = self.words[at] & 0xFFF
+            if self.words[at] >> 12 in kinds:
+                yield self.words[at + 1:at + length]
+            at += length
+
+    def family_code(self, family):
+        for code, *name in self.index(self.FAMILY):
+            letters = struct.pack('>%dH' % len(name), *name)
+            if letters[1:1 + letters[0]].decode('latin-1') == family:
+                return code
+        raise ValueError(self.path + ' has no ' + family)
+
+    def segment(self, family, face, micas):
+        code = self.family_code(family)
+        for name, span, size, rotation, high, low, *_ in self.index(self.CHARACTERS):
+            if name == code << 8 | face and rotation == 0 and abs(size - micas) < self.SIZE_TOLERANCE:
+                return span >> 8, span & 0xFF, high << 16 | low
+        raise ValueError('%s has no %s of %d micas and face %d' % (self.path, family, micas, face))
+
+    def boxes(self, family, face, micas):
+        first, last, start = self.segment(family, face, micas)
+        boxes              = {}
+        for code in range(first, min(last, CHARACTERS - 1) + 1):
+            at                                         = start + (code - first) * self.WORDS_PER_CHAR
+            whole, fraction, _, _, _, bottom, _, lines = self.words[at:at + self.WORDS_PER_CHAR]
+            if lines != self.NO_CHARACTER and signed(lines) >= 0:
+                boxes[code] = (self.micas(whole + fraction / 0x10000),
+                               max(0, self.micas(signed(bottom) + lines)),
+                               max(0, self.micas(-signed(bottom))))
+        return boxes
+
+    @staticmethod
+    def micas(dots):
+        return round(dots * MICAS_PER_INCH / DOTS_PER_INCH)
+
+    def metrics(self, family, face, points, kind):
+        micas           = round(points * MICAS_PER_INCH / POINTS_PER_INCH)
+        boxes           = self.boxes(family, face, micas)
+        widths          = Table([box[0] for box in boxes.values()], WIDTHS)
+        heights         = Table([box[1] for box in boxes.values()], HEIGHTS)
+        depths          = Table([box[2] for box in boxes.values()], DEPTHS)
+        metrics         = AltoMetrics(family, micas, face, KINDS[kind])
+        metrics.widths  = widths.entries
+        metrics.heights = heights.entries
+        metrics.depths  = depths.entries
+        for code, (width, height, depth) in boxes.items():
+            metrics.add_character(code, widths.index_of(width), heights.index_of(height), depths.index_of(depth))
+        space              = round(micas * .27)
+        slant              = SLANT_OF_ITALICS if face & ITALIC else 0
+        metrics.parameters = [slant, space, space // 2, space // 3, boxes[ord('x')][1], micas, space // 3]
+        return metrics
+
+
+class MetricsOfTeX82:
+    HEADER_BYTES    = 24
+    LIGATURE        = 1
+    MOST_LIGATURES  = 128
+    CHECKSUM_WORDS  = 1
+
+    def __init__(self, path):
+        with open(path, 'rb') as metrics:
+            stream = metrics.read()
+        header      = struct.unpack('>12H', stream[:self.HEADER_BYTES])
+        self.first  = header[2]
+        self.at     = self.HEADER_BYTES
+        self.stream = stream
+        preamble    = self.take(header[1])
+        self.size   = self.fraction(preamble[self.CHECKSUM_WORDS])
+        self.codes  = self.take(header[3] - header[2] + 1)
+        self.widths, self.heights, self.depths, self.italics, self.ligatures, self.kerns, self.extensions, self.parameters = [self.take(length) for length in header[4:]]
+
+    def take(self, length):
+        words    = [self.stream[self.at + 4 * index:self.at + 4 * index + 4] for index in range(length)]
+        self.at += 4 * length
+        return words
+
+    @staticmethod
+    def fraction(word):
+        return struct.unpack('>i', word)[0] / (1 << 20)
+
+    def micas(self, word):
+        return round(self.fraction(word) * self.size * MICAS_PER_INCH / TEX_POINTS)
+
+    @staticmethod
+    def tail(italic_and_tag, rest):
+        italic = italic_and_tag >> 2
+        tag    = italic_and_tag & 3
+        if tag == MetricsOfTeX82.LIGATURE and rest >= MetricsOfTeX82.MOST_LIGATURES:
+            tag = 0
+        return italic << 9 | tag << 7 | (rest if tag else 0)
+
+    @staticmethod
+    def ligature(stop, following, operation, rest):
+        return (stop >= 128) << 15 | (following & 127) << 8 | (operation >= 128) << 7 | rest & 127
+
+    @staticmethod
+    def extension(parts):
+        top, middle, bottom, repeated = [part and 128 | part for part in parts]
+        return [top << 8 | middle, bottom << 8 | repeated]
+
+    def metrics(self, name, face, kind):
+        metrics = AltoMetrics(name, round(self.size * MICAS_PER_INCH / TEX_POINTS), face, KINDS[kind])
+        for code, (width, height_and_depth, italic_and_tag, rest) in enumerate(self.codes, self.first):
+            metrics.add_character(code, width, height_and_depth >> 4, height_and_depth & 15, self.tail(italic_and_tag, rest))
+        metrics.widths     = [self.micas(word) for word in self.widths]
+        metrics.heights    = [self.micas(word) for word in self.heights]
+        metrics.depths     = [self.micas(word) for word in self.depths]
+        metrics.italics    = [self.micas(word) for word in self.italics]
+        metrics.kerns      = [self.micas(word) for word in self.kerns]
+        metrics.ligatures  = [self.ligature(*word) for word in self.ligatures]
+        metrics.extensions = [entry for word in self.extensions for entry in self.extension(word)]
+        metrics.parameters = [round(self.fraction(self.parameters[0]) * 1000)] + [self.micas(word) for word in self.parameters[1:]]
+        return metrics
+
+
+def main(source, target, *font):
+    if len(font) == 4:
+        family, face, points, kind = font
+        metrics                    = DoverFonts(source).metrics(family, int(face), float(points), kind)
+    else:
+        name, face, kind = font
+        metrics          = MetricsOfTeX82(source).metrics(name, int(face), kind)
+    with open(target, 'wb') as file:
+        file.write(metrics.bytes())
+
+
+if __name__ == '__main__':
+    try:
+        main(*sys.argv[1:])
+    except ValueError as problem:
+        sys.exit(str(problem))

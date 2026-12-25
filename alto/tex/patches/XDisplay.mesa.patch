@@ -1,0 +1,113 @@
+--- a/XDisplay.mesa
++++ b/XDisplay.mesa
+@@ -1,3 +1,3 @@
+ -- XDisplay.mesa
+--- Mesa 6 version (won't work on Alto)
++-- Mesa 6 version, with the Alto parts written for Interim in 2026
+ -- Last changed by Doug Wyatt, May 31, 1980  10:16 PM
+@@ -6,3 +6,3 @@
+ 	XDisplayDefs USING [BankIndex, BBAPtr, BBArray, BBDest, BBPtr, BMPtr,
+-		BitBlt, DcbArray, dcbChain, dcbNIL, DcbPtr, FirstDcb, LPBank, LPPtr,
++		BitBlt, DcbArray, dcbChain, dcbNIL, DcbPtr, FirstDcb, LP, LPBank, LPPtr,
+ 		NextDcb, pBitBlt],
+@@ -11,2 +11,4 @@
+ 	ImageDefs USING [AddCleanupProcedure, AllReasons, CleanupItem, CleanupProcedure],
++	InlineDefs USING [BITAND, BITSHIFT, LongCOPY],
++	Process USING [Detach, GetPriority, MsecToTicks, Pause, SetPriority],
+ 	SegmentDefs,
+@@ -15,3 +17,3 @@
+ XDisplay: PROGRAM
+-IMPORTS XDisplayDefs,BitBltDefs,ImageDefs,SegmentDefs,SystemDefs
++IMPORTS XDisplayDefs,BitBltDefs,ImageDefs,InlineDefs,Process,SegmentDefs,SystemDefs
+ EXPORTS XDisplayDefs SHARES XDisplayDefs =
+@@ -32,7 +34,11 @@
+ 	BEGIN
+---	b: BankIndex;
+---	FOR b IN (0..LAST[BankIndex]]
+---		DO
+---		IF InlineDefs.BITAND[config.banks,bankMasks[b]]#0 THEN RETURN[b];
+---		ENDLOOP;
++	b: BankIndex;
++	bank0: CARDINAL=100000B;
++	IF config.AltoType#AltoIIXM THEN RETURN[0];
++	-- Mesa fills the banks from the first one, so take the last one
++	FOR b DECREASING IN (0..LAST[BankIndex]]
++		DO
++		IF InlineDefs.BITAND[config.banks,InlineDefs.BITSHIFT[bank0,-b]]#0
++			THEN RETURN[b];
++		ENDLOOP;
+ 	RETURN[0];
+@@ -51,3 +57,4 @@
+ 	RETURN[LongSegmentAddress[NewDataSegment[
+-		base: DefaultXMBase, pages: pages]]];
++		base: IF dBank=0 THEN DefaultXMBase ELSE DefaultBase0-dBank,
++		pages: pages]]];
+ 	END;
+@@ -59,2 +66,50 @@
+ 
++-- The text of the Mesa display lives in bank 0, but the display word task
++-- reads every bitmap from dBank. A copy of that text at the same address
++-- of dBank keeps it on the screen, below the page.
++
++pagesPerBank: CARDINAL = 256;
++mirrorPeriod: CARDINAL = 500; -- milliseconds
++mirroring: BOOLEAN_FALSE;
++
++EnumerateText: PROCEDURE
++	[Proc: PROCEDURE[SegmentDefs.DataSegmentHandle]] =
++	BEGIN OPEN SegmentDefs;
++	IfText: PROCEDURE[seg: DataSegmentHandle] RETURNS[BOOLEAN] =
++		BEGIN
++		IF seg.type=BitmapDS AND seg.VMpage<pagesPerBank THEN Proc[seg];
++		RETURN[FALSE];
++		END;
++	[]_EnumerateDataSegments[IfText];
++	END;
++
++ReserveText: PROCEDURE[seg: SegmentDefs.DataSegmentHandle] =
++	BEGIN
++	[]_SegmentDefs.MakeDataSegment[
++		base: dBank*pagesPerBank+seg.VMpage, pages: seg.pages,
++		info: SegmentDefs.HardDown];
++	END;
++
++CopyText: PROCEDURE[seg: SegmentDefs.DataSegmentHandle] =
++	BEGIN
++	text: POINTER_SegmentDefs.DataSegmentAddress[seg];
++	InlineDefs.LongCOPY[from: text, nwords: seg.pages*pageSize,
++		to: LP[text,dBank]];
++	END;
++pageSize: CARDINAL = 256;
++
++MirrorText: PROCEDURE =
++	BEGIN OPEN Process;
++	SetPriority[GetPriority[]+1];
++	WHILE mirroring
++		DO EnumerateText[CopyText]; Pause[MsecToTicks[mirrorPeriod]] ENDLOOP;
++	END;
++
++StartMirror: PROCEDURE =
++	BEGIN
++	IF dBank=0 THEN RETURN;
++	EnumerateText[ReserveText]; EnumerateText[CopyText];
++	mirroring_TRUE; Process.Detach[FORK MirrorText[]];
++	END;
++
+ 
+@@ -205,3 +260,5 @@
+ 	BEGIN
+-	ERROR XDisplayError; -- AltoBitBlt not implemented
++	bbt.unused_altbank; -- the microcode puts it in the emulator's bank register
++	BitBltDefs.BITBLT[LOOPHOLE[bbt]];
++	bbt.unused_0;
+ 	END;
+@@ -225,3 +282,3 @@
+ 	DcbBitmapProc_IF dmachine THEN LongDcbBitmap ELSE ShortDcbBitmap;
+-	dBank_SelectDBank[config]; EnableDBank[TRUE];
++	dBank_SelectDBank[config]; StartMirror[]; EnableDBank[TRUE];
+ 	END;
+@@ -234,3 +291,3 @@
+ 	SELECT why FROM
+-		Finish,Abort => BEGIN dcbChain^ _ dcbNIL; EnableDBank[FALSE] END;
++		Finish,Abort => BEGIN mirroring_FALSE; dcbChain^ _ dcbNIL; EnableDBank[FALSE] END;
+ 		Save,Checkpoint => EnableDBank[FALSE];

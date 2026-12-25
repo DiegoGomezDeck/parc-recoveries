@@ -1,0 +1,23 @@
+--- a/TexOut.mesa
++++ b/TexOut.mesa
+@@ -85,2 +85,3 @@
+ 	count: CARDINAL, -- current number of bytes in list
++	last: BytePair, -- last word of the list, while it is being filled
+ 	seg: SegmentDefs.DataSegmentHandle
+@@ -113,4 +114,9 @@
+ 	i: CARDINAL=count;
+-	IF i<LENGTH[array] THEN { array[i]_b; count_i+1 }
+-	ELSE ERROR PressBufferFull;
++	IF i>=LENGTH[array] THEN ERROR PressBufferFull;
++	IF i MOD 2=0 THEN last.l_b
++	ELSE BEGIN
++		words: LONG POINTER_BASE[array];
++		last.r_b; InlineDefs.LongCOPY[from: @last, nwords: 1, to: words+i/2];
++		END;
++	count_i+1;
+ 	END;
+@@ -122,3 +128,3 @@
+ 	base: LONG POINTER=LongSegmentAddress[seg];
+-	list^_[array: DESCRIPTOR[base,512*pages], count: 0, seg: seg];
++	list^_[array: DESCRIPTOR[base,512*pages], count: 0, last: [0,0], seg: seg];
+ 	RETURN[list];

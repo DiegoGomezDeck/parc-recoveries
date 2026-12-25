@@ -1,0 +1,7 @@
+--- a/Tex.config
++++ b/Tex.config
+@@ -5,3 +5,3 @@
+ Tex: CONFIGURATION
+-IMPORTS DirectoryDefs,DisplayDefs,FontDefs,
++IMPORTS BitBltDefs,Process,DirectoryDefs,DisplayDefs,FontDefs,
+ 	FrameDefs,ImageDefs,InlineDefs,MiscDefs,SegmentDefs,

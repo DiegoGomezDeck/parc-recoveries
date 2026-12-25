@@ -31,6 +31,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/crumple/README.md"><img src="alto/crumple/images/thumbnail.png" width="160" alt="Crumple"></a> | Xerox Alto I and II | [Crumple](alto/crumple/README.md) | 1977 | Compresses a file and locks it with a key |
 | <a href="alto/ledger/README.md"><img src="alto/ledger/images/thumbnail.png" width="160" alt="Ledger"></a> | Xerox Alto I and II | [Ledger](alto/ledger/README.md) | 1981 | The account book of a home, from a list of its checks |
 | <a href="alto/messenger/README.md"><img src="alto/messenger/images/thumbnail.png" width="160" alt="Messenger"></a> | Xerox Alto I and II | [Messenger](alto/messenger/README.md) | 1981 | A message that wakes the Alto of the person you call; needs the Gateway |
+| <a href="alto/tex/README.md"><img src="alto/tex/images/thumbnail.png" width="160" alt="TeX"></a> | Xerox Alto II with 3K of control RAM | [TeX](alto/tex/README.md) | 1980 | Knuth's TeX, in Mesa: compiled again on the Alto, with formulas in Computer Modern |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

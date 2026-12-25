@@ -1,0 +1,19 @@
+TR10.tfm clover.fonts TIMESROMAN 0 10 roman
+TR8.tfm clover.fonts TIMESROMAN 0 8 roman
+TR10I.tfm clover.fonts TIMESROMAN 1 10 italic
+TR8I.tfm clover.fonts TIMESROMAN 1 8 italic
+TR12B.tfm clover.fonts TIMESROMAN 2 12 roman
+HV10.tfm clover.fonts HELVETICA 0 10 roman
+HIP10.tfm clover.fonts HIPPO 0 10 roman
+CMR10.tfm CMR10.TFM CMR 234 roman
+CMR7.tfm CMR7.TFM CMR 240 roman
+CMR5.tfm CMR5.TFM CMR 244 roman
+CMI10.tfm CMI10.TFM CMI 234 italic
+CMI7.tfm CMI7.TFM CMI 240 italic
+CMI5.tfm CMI5.TFM CMI 244 italic
+CMSY10.tfm CMSY10.TFM CMSY 234 symbol
+CMSY7.tfm CMSY7.TFM CMSY 240 symbol
+CMSY5.tfm CMSY5.TFM CMSY 244 symbol
+CMATHX.tfm CMathX.TFM CMATHX 234 mathex
+CMB10.tfm CMB10.TFM CMB 234 roman
+CMTI10.tfm CMTI10.TFM CMTI 234 roman

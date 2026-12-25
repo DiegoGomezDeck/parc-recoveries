@@ -1,0 +1,4 @@
+Compiler /-p XDisplayDefs XDisplay TexErrorDefs TexMemDefs TexStringDefs TexFileDefs TexFile TexString TexHyphDefs TexHyphInit XGraphicsDefs XBitmapFns XTextFns XGraphicsControl TexDefs TexCmdDefs TexGlueDefs TexMathDefs TexHashDefs TexTokenDefs TexNodeDefs TexTableDefs TexMainDefs TexAlignDefs TexPackDefs TexSynDefs TexAlign TexDebugDefs TexIODefs TexMem TexNode TexDebug TexError TfmDefs TexFontDefs TexFont TexGlue TexIO TexJustifyDefs TexOutputDefs TexMain TexVMode TexHMode TexNoadDefs TexMathOpDefs TexMMode TexMathA TexMathB TexNoad TexPack TexPage TexToken TexJust TexHyph TexJustifyControl TexDispDefs TexDisp TexOut TexOutputControl TexInpDefs TexDump TexGet TexMacro TexScan TexSynControl TexHash TexEqtb TexHashInit TexState TexStateInit TexTableControl TexControl
+Mesa.image Binder XGraphics TexJustify
+Mesa.image Binder TexOutput TexSyn TexTable
+Mesa.image Binder Tex
