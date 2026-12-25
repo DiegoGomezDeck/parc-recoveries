@@ -26,6 +26,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/ugh/README.md"><img src="alto/ugh/images/thumbnail.png" width="160" alt="UGH"></a> | Xerox Alto I and II | [UGH](alto/ugh/README.md) | 1976 | An outline editor in the style of NLS, with the mouse in one hand and the keyset in the other |
 | <a href="alto/viewdata/README.md"><img src="alto/viewdata/images/thumbnail.png" width="160" alt="ViewData"></a> | Xerox Alto I and II | [ViewData](alto/viewdata/README.md) | 1977 | A table of numbers, drawn as a surface in 3D and seen from the side you choose |
 | <a href="alto/laurel-basic/README.md"><img src="alto/laurel-basic/images/thumbnail.png" width="160" alt="BASIC inside Laurel"></a> | Xerox Alto II with 3K of control RAM | [BASIC and Kal](alto/laurel-basic/README.md) | 1983 | BASIC and a kaleidoscope, inside the mail program Laurel |
+| <a href="alto/dds/README.md"><img src="alto/dds/images/thumbnail.png" width="160" alt="DDS"></a> | Xerox Alto I and II | [DDS](alto/dds/README.md) | 1980 | A file manager with the mouse, which also draws what fills the disk |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

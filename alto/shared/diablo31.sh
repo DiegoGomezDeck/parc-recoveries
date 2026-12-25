@@ -21,3 +21,9 @@ insert_downloads() {
     insert_in_diablo31 "$pack" "$WORK/$name" "$name."
   done < "$list"
 }
+
+insert_text() {
+  local pack="$1" text="$2" name="$3"
+  tr '\n' '\r' < "$text" > "$WORK/text"
+  insert_in_diablo31 "$pack" "$WORK/text" "$name."
+}
