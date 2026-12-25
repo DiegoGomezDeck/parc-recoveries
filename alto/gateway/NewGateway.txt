@@ -1,0 +1,56 @@
+[Gateway]
+Ethernet: 1 1 0
+Kill Debugger Bitmap: TRUE
+EXPANDHEAP: 20
+Typescript: 100
+TURN OFF DISPLAY: TRUE
+
+[BootServer]
+Alto: 0 DMT.boot
+Alto: 1 NewOs.boot
+Alto: 2 FTP.boot
+Alto: 3 Scavenger.boot
+Alto: 4 CopyDisk.boot
+Alto: 5 CRTTest.boot
+Alto: 6 MadTest.boot
+Alto: 7 Chat.boot
+Alto: 10 NetExec.boot
+Alto: 11 PupTest.boot
+Alto: 12 EtherWatch.boot
+Alto: 13 KeyTest.boot
+Alto: 14 Calculator.boot
+Alto: 15 DiEx.boot
+Alto: 16 TriEx.boot
+Alto: 17 EDP.boot
+Alto: 20 BFSTest.boot
+Alto: 21 GateControl.boot
+Alto: 22 EtherLoad.boot
+Alto: 24 Neptune.boot
+Alto: 25 What.boot
+Alto: 40 Pupwatch.boot
+Alto: 100 MesaNetExec.boot
+Alto: 1000 ShowAIS.boot
+Alto: 1001 StarWars.boot
+Alto: 1002 Fly.boot
+Alto: 1003 Kal.boot
+Alto: 1004 PinBall.boot
+Alto: 1005 Pool.boot
+Alto: 1006 MazeWar.boot
+Alto: 1007 Trek.boot
+Alto: 1010 Invaders.boot
+Alto: 1012 AstroRoids.boot
+Alto: 1013 Clock.boot
+Alto: 1014 Galaxian.boot
+Alto: 1015 PPong.boot
+Alto: 1017 Messenger.boot
+Alto: 1020 Reversi.boot
+Alto: 1023 MissileCommand.boot
+Alto: 40000 Boggs.boot
+Alto: 40002 Murray.boot
+Alto: 40003 Johnsson.boot
+Alto: 43000 AlphaMesaMesaNetExec.boot
+
+[TimeServer]
+CORRECTION: 0
+ZONE: -1:00
+DST: 91, 305
