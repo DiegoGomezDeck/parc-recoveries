@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+
+import math
+import struct
+import sys
+
+HEADER_WORDS = 1024
+ROWS         = 100
+COLUMNS      = 30
+HEIGHT       = 8000
+RIPPLES      = 3 * math.pi
+
+
+def height_at(row, column):
+    distance = RIPPLES * math.hypot((row - ROWS / 2) / (ROWS / 2), (column - COLUMNS / 2) / (COLUMNS / 2))
+    return round(HEIGHT * math.sin(distance) / distance) if distance else HEIGHT
+
+
+def main(path):
+    words = [0] * HEADER_WORDS + [height_at(row, column) for row in range(ROWS) for column in range(COLUMNS)]
+    with open(path, 'wb') as file:
+        file.write(struct.pack('>%dh' % len(words), *words))
+
+
+main(*sys.argv[1:])
