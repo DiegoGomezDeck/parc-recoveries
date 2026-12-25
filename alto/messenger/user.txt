@@ -1,0 +1,7 @@
+[EXECUTIVE]
+eventBooted: // eventBooted
+eventRFC: BootFrom Messenger.boot // eventRFC
+eventInstall: // eventInstall
+eventAboutToDie: // eventAboutToDie
+eventUnknown: // eventUnknown
+eventClockWrong: // eventClockWrong
