@@ -1,0 +1,38 @@
+// Lamp.bcpl -- a room with a lamp. LampNames.d and LampTables.bcpl come from MenuEdit.
+// bldr Lamp LampTables Menu MenuBox MenuBoxUtils
+
+get "LampNames.d"
+get "MenuDefs.d"
+get "AltoDefs.d"
+
+external
+   [
+   GetFixed
+   ShowDisplayStream
+   ]
+
+let main() be
+   [
+   let length = MenuSize()
+   ShowDisplayStream(CreateMenuDisplayStream(GetFixed(length), length))
+   let menu = MenuData>>DATA.menu
+      [
+      let box = ScanMenu(menu)
+      switchon box into
+         [
+         case lamp: SwitchLamp(); endcase
+         case quit: finish
+         ]
+      DeSelect(menu!box)
+      ] repeat
+   ]
+
+and SwitchLamp() be
+   [
+   let dcb = @#420
+   while dcb do
+      [
+      dcb>>DCB.background = not dcb>>DCB.background
+      dcb = @dcb
+      ]
+   ]
