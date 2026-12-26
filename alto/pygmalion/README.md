@@ -62,7 +62,7 @@ The dissertation settled the places where the report is faint: broken 4s, lost p
 | Page of the report | What we see | What we wrote | What we think |
 |---|---|---|---|
 | 164 | The change of the first lines has one more pair of parentheses around it in the dissertation | As in the report, and in the book | It does the same |
-| 170 | `(⇑[x])` in `neg`, in both | the same | It should change a sign, and nobody printed a minus |
+| 170 | `(⇑[x])` in `neg`, in both | the same | It is right. It does not change the sign: it puts a negative number between parentheses. `draw` uses it for a point above the icon, and remembers `drawline 24 (‾72)` |
 | 178 | a sign in a box, in both | `‽` | An empty box with `'s` printed over it: perhaps a character with no drawing, and then the `'s` of Smalltalk-72, which is a single character |
 
 The signs: `☞` the hand, which quotes the next word; `◁` the eye, which looks for a word in the message; `⇒` then; `⇑` answers; `←` puts a value; `☺` the turtle.
@@ -92,7 +92,7 @@ Pygmalion drew on 680 lines, and now there are 368, so we moved its windows: the
 - `and` left out its second value: "5 and false" gave 5. We put a pair of parentheses around the operation, and now it gives false.
 - `not` is in the menu, and the code uses a function with that name that is not in the listing. We wrote it, and now the icon shows its name too.
 
-**What we have tried.** Every word of the menu, on Interim. All work except `repeat`, `done`, `return`, `trace` and `plot`. `repeat` was left half done: its code looks for a box "loop" inside the icon, and the listing draws the icon without one. `next` does nothing, as printed.
+**What we have tried.** Every word of the menu, on Interim. All work except `repeat`, `done`, `return`, `trace` and `plot`. `repeat` was left half done: its code looks for a box "loop" inside the icon, and the listing draws the icon without one. `next` does nothing, as printed. If you draw outside the box of an icon and then delete that icon, the lines outside stay on the screen; its copies go away whole.
 
 ## Run it
 
