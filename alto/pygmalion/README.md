@@ -77,7 +77,7 @@ The listing stays as printed. Our changes are in a patch, [`patches/pygmalion.tx
 - `false is vector` now counts as true, so we give `false` a better answer.
 - The listing changes pieces of Smalltalk by their position. Those positions hold other things now. We looked for the new ones for the frames of the windows, and left out two changes to the printing of code and to files.
 
-**Names that the listing uses and does not have.** We wrote the plain drawing functions: `penup`, `pendn`, `go`, `goto`, `up`, `right`, `black` and `white`. `opdone`, `opreturn`, `trace` and the file `xplot` are still missing, so "done", "return", "trace" and "plot" in the menu do not work. In the icon "remembered", three buttons only have `'...'`: that part was not written.
+**Names that the listing uses and does not have.** We wrote the plain drawing functions: `penup`, `pendn`, `go`, `goto`, `up`, `right`, `black` and `white`. `opdone`, `opreturn`, `trace` and the file `xplot` are still missing, so "done", "return", "trace" and "plot" in the menu do not work. Do not click them. In the icon "remembered", three buttons only have `'...'`: that part was not written.
 
 **Two faults when it draws the icons again.** They show when a program calls itself and comes back.
 - To erase the icon of an operation, such as `*`, it draws the icon in white; to draw it, it writes the name; and to write the name, it erases the icon. As printed, that never ends. We changed the order of two lines.
@@ -88,7 +88,11 @@ We do not know if Smith had these two faults, or if the older Smalltalk avoided 
 **Room.** The 89 definitions want about 14,000 words, and Smalltalk-72 starts with 6,600 free. Two lines get the rest: one removes a limit that keeps memory for animations, and `expand 200` takes 200 lines from the screen. Then we drop the editor of Smalltalk and a few more things that Pygmalion does not use. When Pygmalion has started, 4,884 words are free.
 Pygmalion drew on 680 lines, and now there are 368, so we moved its windows: the menu lies along the top, and not down the left side.
 
-**What we have not tried.** The parts of the menu for drawing, for text and for the disk.
+**Two operations that failed.** They are `and` and `not`, and we do not know if they worked for Smith.
+- `and` left out its second value: "5 and false" gave 5. We put a pair of parentheses around the operation, and now it gives false.
+- `not` is in the menu, and the code uses a function with that name that is not in the listing. We wrote it, and now the icon shows its name too.
+
+**What we have tried.** Every word of the menu, on Interim. All work except `repeat`, `done`, `return`, `trace` and `plot`. `repeat` was left half done: its code looks for a box "loop" inside the icon, and the listing draws the icon without one. `next` does nothing, as printed.
 
 ## Run it
 
@@ -150,6 +154,18 @@ The factorial is longer, because it has two cases and calls itself. These are th
 - Start with a 1. Then put a 2, and `eval`: it asks for the other branch. There, bring a second factorial from memory: `constant`, `'factorial'`, `memory`, and a free place with the right button. Give it the 2 minus 1, and `eval` it. It already knows that case.
 
 It remembers the same steps as the code printed in the thesis. With a 3 it then runs alone, and says 6.
+
+## Draw an icon, and keep it
+
+<img src="images/houses.png" width="48%" alt="An icon with a small house drawn over it, and three copies of the house beside it"> <img src="images/not.png" width="48%" alt="The icon of the operation not, with a box that says false">
+
+An icon can look as you like. Click `shape`, and an icon with the left button: Pygmalion starts to remember. Click `draw`, the icon again, and then the corners of your drawing with the left button; the middle one ends a line, and the right one quits. Stop with `remember`. Now `copy` the icon: the copies have the shape that you drew. The house took eleven clicks.
+
+To keep an icon, with its value and its program, click `disk`, the icon with the middle button, and type a file name, such as `'fact.st'`. To bring it back, click `disk`, a free place with the left button, and type the name. We saved the factorial that we had shown it, deleted it, brought it back, and it still said 6 for 3. The file is written in Smalltalk, like the factorial below.
+
+`change` moves an icon, makes it larger, or puts it inside another one. `text` writes on the screen. `exit` goes back to Smalltalk, and `init` returns.
+
+If Pygmalion stops, and there is a small hat in the middle of the window "smalltalk", it has met an error and waits: keep the mouse there, type `done` and the Down arrow.
 
 ## The factorial of 6
 
