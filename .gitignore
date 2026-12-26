@@ -3,3 +3,4 @@
 *.dsk44
 *.dsk300
 __pycache__/
+*.cif

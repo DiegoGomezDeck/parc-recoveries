@@ -37,13 +37,14 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/simmos/README.md"><img src="alto/simmos/images/thumbnail.png" width="160" alt="SimMOS"></a> | Xerox Alto II with 3K of control RAM | [SimMOS](alto/simmos/README.md) | 1980 | A simulator of chips by Martin Newell, with a circuit of 581 transistors to try it on. Builds on [JaM](alto/jam/README.md) |
 | <a href="alto/beads/README.md"><img src="alto/beads/images/thumbnail.png" width="160" alt="Beads"></a> | Xerox Alto II with 3K of control RAM | [Beads](alto/beads/README.md) | 1979 | It squeezes the drawing of a chip, by Will Crowther, the author of the first adventure game. Builds on [Mesa 5](alto/mesa-5/README.md) |
 | <a href="alto/pygmalion/README.md"><img src="alto/pygmalion/images/thumbnail.png" width="160" alt="Pygmalion"></a> | Xerox Alto I | [Pygmalion](alto/pygmalion/README.md) | 1975 | The code of the program that gave us icons, typed in from a thesis: the disk was lost. It does not run yet |
+| <a href="alto/optical-mouse/README.md"><img src="alto/optical-mouse/images/thumbnail.png" width="160" alt="The chip of the optical mouse"></a> | Xerox Alto II, with 3K of control RAM for the pictures | [The chip of the optical mouse](alto/optical-mouse/README.md) | 1981 | The drawing of a chip that sees, with 16 light sensors, open in the program that made it. Builds on [The disk of Stanford](alto/stanford-disk/README.md) |
 | <a href="alto/wallpapers/README.md"><img src="alto/wallpapers/images/thumbnail.png" width="160" alt="Wallpapers of the Alto"></a> | Xerox Alto | [Wallpapers](alto/wallpapers/README.md) | Various | The mouse pointers, games, bitmaps and fonts of the Alto, dot by dot, in seven pictures, with how to make them again |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
 ## No Xerox files here
 
-This repository has only scripts, lists of addresses, notes, screenshots of the programs running and [wallpapers](alto/wallpapers/README.md) made of what they showed. There is one
+This repository has only scripts, lists of addresses, notes, screenshots of the programs running and [wallpapers](alto/wallpapers/README.md) made of what they showed, and two pictures of the [chip of the optical mouse](alto/optical-mouse/README.md) made from PARC's drawing. There is one
 exception: the [listing of Pygmalion](alto/pygmalion/README.md#whose-it-is), typed in from the thesis of its author, David Canfield Smith, whose work it is. The files come from the
 [Xerox PARC archive](https://xeroxparcarchive.computerhistory.org/index.html) of the Computer History Museum, which offers them
 "for non-commercial use only", and from other public collections, which each recipe names. Read their terms before you run a recipe, and please
@@ -51,4 +52,4 @@ do not publish the disks you build without checking that you may.
 
 ## License
 
-[MIT](LICENSE), for our scripts and notes. It does not cover the listing of Pygmalion, the files that the scripts download, or the programs and pictures that the screenshots and the wallpapers show.
+[MIT](LICENSE), for our scripts and notes. It does not cover the listing of Pygmalion, the chip of the optical mouse, the files that the scripts download, or the programs and pictures that the screenshots and the wallpapers show.
