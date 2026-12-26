@@ -19,7 +19,12 @@ Pygmalion's code, read by Smalltalk-72 on the Alto and written by it again. On t
 
 The [thesis](https://books.google.com/books?id=58U-AAAAIAAJ) lists the first two among its main innovations, on page v; the third is on pages 97 and 118. On page 95 it names the family of the program. Smith calls it a direct descendant of Alan Kay's FLEX machine. He also compares it to a button box for children that Radia Perlman had made on her own, and that remembered the steps of a turtle.
 
-After the thesis he joined the project of the Xerox Star. His first task there was to turn those icons for programmers into icons for an office: documents, folders, a mailbox. He says that the icons on every screen since then come from there.
+## What came after
+
+By [Wikipedia's account](https://en.wikipedia.org/wiki/David_Canfield_Smith), Smith spent the year after the thesis at SRI, in the group of Douglas Engelbart. In 1976 he went to Xerox, where he was one of the six main designers of the screen of the Star. His first task there was to turn those icons for programmers into icons for an office: documents, folders, a mailbox. He says that the icons on every screen since then come from there.
+The Star also gave us the desktop, the dialog box, and commands that are the same in every program, such as Move, Copy, Delete and Undo.
+
+The other idea of Pygmalion came back at Apple. There Smith and Allen Cypher made [KidSim](https://hci.stanford.edu/seminar/abstracts/94-95/950519-cypher.html), where children make their own simulations and games by showing what each character does. It was later called Cocoa, and in 1999 it was sold as [Stagecast Creator](https://web.media.mit.edu/~lieber/Your-Wish/01-Smith.pdf). SIGCHI, the society of the people who study how we use computers, gave him [its award](https://archive.sigchi.org/awards/sigchi-award-recipients/) for a lifetime of practice.
 
 ## The last time it ran
 
@@ -79,7 +84,7 @@ The script makes a disk with Smalltalk-72 and the six files. You need `bash`, `c
 It writes `pygmalion.dsk`, a Diablo 31 pack, and checks that it has the sha256 it had for us. Smalltalk comes from the disk `animation.dsk` of ContrAlto 2. One of its files, `asmall.sv`, has a damaged description that stops our tool, so the script copies the 17 files of `smalltalk-files` to a new pack.
 `split-listing` puts in the characters that the Alto used in 1975, and joins the lines cut by `**`. It leaves out the change of the first lines and the call of the last one, which starts the program.
 
-We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I; we used its core with a small program of ours in place of its windows. Smalltalk-72 and the six parts also load on our own emulator, Interim, one at a time; we have not tried `expand` there.
+We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I; we used its core with a small program of ours in place of its windows. It also works on our own emulator, Interim: the six files load together, and the words left are the same.
 
 Load `pygmalion.dsk` in drive 0. Give the date as `12/18 1200` and type `smalltalk`. At the `->`, type
 
@@ -120,7 +125,7 @@ writes a definition again, as Smalltalk keeps it. `(mem 63) - mem 62` says how m
 
 - The thesis, *Pygmalion: A Creative Programming Environment*: the [dissertation](https://books.google.com/books?id=58U-AAAAIAAJ) of May 1975, the sharper one, and the [report](https://archive.org/details/DTIC_ADA016811) of June
 - [Pygmalion: An Executable Electronic Blackboard](https://mail.acypher.com/wwid/Chapters/01Pygmalion.html), by Smith, eighteen years later
-- [David Canfield Smith](https://en.wikipedia.org/wiki/David_Canfield_Smith) in Wikipedia, for the origin of the word "icon"
+- [David Canfield Smith](https://en.wikipedia.org/wiki/David_Canfield_Smith) in Wikipedia, for his life and the origin of the word "icon"
 - [Pygmalion](https://feelingof.com/episodes/072/), three hours about the thesis in the podcast Future of Coding, 2024
 
 ## Whose it is
