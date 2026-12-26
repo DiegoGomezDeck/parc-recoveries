@@ -5,12 +5,21 @@
 **This is the code of Pygmalion, copied from paper. It is not a program that runs, not yet.** The disk was lost, and what survives is the listing printed in a thesis: 17 pages of Smalltalk-72. We typed them in, and here they are, in [`pygmalion.txt`](pygmalion.txt).
 The Smalltalk-72 of an Alto reads all of it, in six parts. Nobody has made it work again.
 
-Pygmalion is by David Canfield Smith, from his thesis at Stanford. Alan Kay, of PARC, was one of the readers who signed it. You programmed by doing: you worked an example on the screen, with little drawings that held values and code, and Pygmalion remembered the steps.
-Smith called the drawings **icons**, after the religious ones, which were believed to hold something of what they show.
+Pygmalion is by David Canfield Smith, from his thesis at Stanford. His advisers were Alan Kay, of PARC, and Kenneth Colby, of Stanford.
 
 <img src="images/if.png" width="48%" alt="The Alto's screen: the definition initicons in Smalltalk-72, with many lines that say drawline and two numbers, and the names of the icons if, true branch and false branch"> <img src="images/table.png" width="48%" alt="The Alto's screen: the definition of table, in Smalltalk-72, with small pictures of hands and eyes among the words">
 
 Pygmalion's code, read by Smalltalk-72 on the Alto and written by it again. On the left, the code that draws the icon of `if`, with its two arrows. On the right, `table`, which keeps the icons by name.
+
+## What was new
+
+- **Icons.** Little drawings on the screen that hold values and code, and that you can use as a variable, a data structure, a function or a picture. Smith [gave them that name](https://en.wikipedia.org/wiki/David_Canfield_Smith), after the religious ones, which were believed to hold something of what they show.
+- **Programming by example.** You do not write what to do. You work out one case on the screen, step by step, with real values, and Pygmalion remembers the steps: that is the program. If it later meets a case that you did not show, [it stops and asks you](https://mail.acypher.com/wwid/Chapters/01Pygmalion.html) what to do.
+- **Everything in sight.** You see the result of each step at once, and you can correct it. The thesis says that the proper picture of such a program is a movie.
+
+The [thesis](https://books.google.com/books?id=58U-AAAAIAAJ) lists the first two among its main innovations, on page v; the third is on pages 97 and 118. On page 95 it names the family of the program. Smith calls it a direct descendant of Alan Kay's FLEX machine. He also compares it to a button box for children that Radia Perlman had made on her own, and that remembered the steps of a turtle.
+
+After the thesis he joined the project of the Xerox Star. His first task there was to turn those icons for programmers into icons for an office: documents, folders, a mailbox. He says that the icons on every screen since then come from there.
 
 ## The last time it ran
 
@@ -19,8 +28,6 @@ from the top of a shelf, and it started. It was slow, but it gave the factorial 
 Lieberman believes that nobody but Smith and himself was left who had seen it run.
 
 Smith [wrote later](https://mail.acypher.com/wwid/Chapters/01Pygmalion.html) that it lived in 64 K bytes: the factorial of 3 worked, and with 4 the memory ran out. The thesis shows the factorial of 6, step by step.
-
-After the thesis he joined the project of the Xerox Star. His first task there was to turn those icons for programmers into icons for an office: documents, folders, a mailbox. He says that the icons on every screen since then come from there.
 
 Alan Kay [remembers](https://worrydream.com/EarlyHistoryOfSmalltalk/) Pygmalion as the largest program ever written in Smalltalk-72, and as the start of many systems of programming by example. The thesis says the same of its size, on the page before the listing.
 
