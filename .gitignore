@@ -2,3 +2,4 @@
 *.dsk
 *.dsk44
 *.dsk300
+__pycache__/

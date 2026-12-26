@@ -35,16 +35,17 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/straw/README.md"><img src="alto/straw/images/thumbnail.png" width="160" alt="Straw"></a> | Xerox Alto II with 3K of control RAM | [Straw](alto/straw/README.md) | 1980 | Photographs on the page: size, crop, turn and change the grays, years before Photoshop |
 | <a href="alto/mockingbird/README.md"><img src="alto/mockingbird/images/thumbnail.png" width="160" alt="Mockingbird"></a> | Xerox Alto II with 3K of control RAM | [Mockingbird](alto/mockingbird/README.md) | 1982 | A score editor for composers: a backport from the Dorado to the Alto |
 | <a href="alto/simmos/README.md"><img src="alto/simmos/images/thumbnail.png" width="160" alt="SimMOS"></a> | Xerox Alto II with 3K of control RAM | [SimMOS](alto/simmos/README.md) | 1980 | A simulator of chips by Martin Newell, with a circuit of 581 transistors to try it on. Builds on [JaM](alto/jam/README.md) |
+| <a href="alto/wallpapers/README.md"><img src="alto/wallpapers/images/thumbnail.png" width="160" alt="Wallpapers of the Alto"></a> | Xerox Alto | [Wallpapers](alto/wallpapers/README.md) | Various | The mouse pointers, games, bitmaps and fonts of the Alto, dot by dot, in seven pictures, with how to make them again |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
 ## No Xerox files here
 
-This repository has only scripts, lists of addresses, notes and screenshots of the programs running. The files come from the
+This repository has only scripts, lists of addresses, notes, screenshots of the programs running and [wallpapers](alto/wallpapers/README.md) made of what they showed. The files come from the
 [Xerox PARC archive](https://xeroxparcarchive.computerhistory.org/index.html) of the Computer History Museum, which offers them
 "for non-commercial use only", and from other public collections, which each recipe names. Read their terms before you run a recipe, and please
 do not publish the disks you build without checking that you may.
 
 ## License
 
-[MIT](LICENSE), for our scripts and notes. It does not cover the files that the scripts download, or the programs and pictures that the screenshots show.
+[MIT](LICENSE), for our scripts and notes. It does not cover the files that the scripts download, or the programs and pictures that the screenshots and the wallpapers show.

@@ -1,0 +1,25 @@
+network-battleship  games.dsk            BattleShip
+pinball             games.dsk            Pinball
+invaders            games.dsk            Invaders
+missile-command     games.dsk            missile
+network-chess       games.dsk            Chess
+galaxian            games.dsk            BootFrom galaxian.boot
+pool                games.dsk            pool
+star-wars           games.dsk            StarWars
+cutie               games.dsk            cutie
+othello             games.dsk            othello
+maze                games.dsk            maze
+astro-roids         games.dsk            BootFrom AstroRoids.boot
+network-maze-war    games.dsk            mazewar
+breakout            games.dsk            breakout
+pac-man             games.dsk            pacman7
+trek-79             games.dsk            SpaceWar
+turkey              gamesb.dsk           Turkey
+mugshot             games.dsk            MugShot
+life                games.dsk            Life64
+polish-pong         games.dsk            ppong
+network-go          games.dsk            Go9
+rubic               games.dsk            rubic
+mastermind          games.dsk            MasterMind
+network-trek        games.dsk            Trek/B
+iran-wars           netboot-games.dsk44  BootFrom IranWars.boot
