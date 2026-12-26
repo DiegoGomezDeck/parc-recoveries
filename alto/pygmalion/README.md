@@ -3,7 +3,8 @@
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 **Pygmalion runs again.** The disk was lost, and what survived is the listing printed in a thesis: 17 pages of Smalltalk-72. We typed them in, as they are, in [`pygmalion.txt`](pygmalion.txt), and with a patch of a few dozen lines the Smalltalk-72 of an Alto runs them.
-Here it works out the factorial of 6, the example of the thesis, with the program printed there. It is the one that crashed the last time that anybody asked for it.
+It works out the factorial of 6, the example of the thesis, with the program printed there. It is the one that crashed the last time that anybody asked for it.
+**And it learns.** With the mouse we showed it the factorial of 1 and of 2, step by step, and then it worked out the factorial of 3 by itself.
 
 Pygmalion is by David Canfield Smith, from his thesis at Stanford. His advisers were Alan Kay, of PARC, and Kenneth Colby, of Stanford.
 
@@ -12,6 +13,10 @@ Pygmalion is by David Canfield Smith, from his thesis at Stanford. His advisers 
 <img src="images/6-times-120.png" width="48%" alt="The same icons, now with 6 times 120"> <img src="images/720.png" width="48%" alt="A single icon with 720, and mouse value 720">
 
 On top, an icon to add two numbers, chosen in the menu with the mouse, and the factorial of 6 on its way down: 6 is not 1, so it takes 1 away and will call itself. Below, the way back, 6 times 120, and the result, 720 in the icon that had the 6. The thesis has the same pictures on pages 177 to 183.
+
+<img src="images/asking.png" width="48%" alt="Pygmalion says: need more instructions for false branch. Above, an icon with a 2, and a box that says false, with arrows to true and false"> <img src="images/remembered.png" width="48%" alt="The factorial of 2 half way: 2 times an empty box, 2 minus 1 already worked out as 1, and a second factorial icon with a 1. The window remembered shows the last two steps: Eval (9), store (10) value">
+
+Pygmalion while it learns the factorial. On the left it meets a case that nobody has shown it, stops, and asks: "need more instructions for false branch". On the right it remembers what we do: the window "remembered" has the last two steps.
 
 ## What was new
 
@@ -83,7 +88,7 @@ We do not know if Smith had these two faults, or if the older Smalltalk avoided 
 **Room.** The 89 definitions want about 14,000 words, and Smalltalk-72 starts with 6,600 free. Two lines get the rest: one removes a limit that keeps memory for animations, and `expand 200` takes 200 lines from the screen. Then we drop the editor of Smalltalk and a few more things that Pygmalion does not use. When Pygmalion has started, 4,884 words are free.
 Pygmalion drew on 680 lines, and now there are 368, so we moved its windows: the menu lies along the top, and not down the left side.
 
-**What we have not tried.** To show Pygmalion a program with the mouse, and see it remember the steps: our factorial comes from a file. Nor the parts of the menu for drawing, for text and for the disk.
+**What we have not tried.** The parts of the menu for drawing, for text and for the disk.
 
 ## Run it
 
@@ -122,6 +127,30 @@ init
 
 and Pygmalion draws its screen. Now the mouse decides. Click a word of the menu with the left button, and the window "mouse" says what each button does next: click `+`, for example, and then a free place on the screen. To type, keep the mouse over the window "smalltalk".
 
+## Show it a program
+
+This is what Pygmalion is for. Here you show it how to double a number. The left button of the mouse is the first line of the window "mouse", the middle one the second, and the right one the third. Wait for the `ok` in the window "smalltalk" after each step: a click that comes too soon is lost.
+
+1. **An icon.** Click `create`, then two corners of a small box at the left of the free space, all with the left button, and the right button to quit.
+2. **Its name.** Click `constant`, type `'double'` and the Down arrow. The window "mouse value" shows what the mouse carries. Click `name`, then the icon with the middle button, and quit with the right one, away from it.
+3. **A number.** Click `constant`, type `5` and the Down arrow, and put it in the icon with the middle button. Click `show`, and the icon with the middle button, to see the value and not the name.
+4. **Start.** Click `body`, and the icon with the left button. It asks if you want it saved in memory: `n` and the Down arrow. On top it says "remembering...".
+5. **Do it once.** Click `+` and a free place at the right. Now, over an icon, the left button takes its value and the middle one leaves what the mouse carries. Take the 5, and leave it in one box of the `+` and then in the other. Click `eval`, and the edge of the `+`: it says 10, and the mouse already carries it. Leave it in your icon.
+6. **Stop.** Click `remember`, and press the left button.
+
+That was the program. Put `21` in the icon, as in step 3, click `eval`, and then the icon. It does the steps again, alone, and leaves 42.
+
+<img src="images/double-taught.png" width="48%" alt="An icon with 5, and another one that says 5 plus 5. On top, remembering"> <img src="images/double-of-21.png" width="48%" alt="The icon now has 42">
+
+The factorial is longer, because it has two cases and calls itself. These are the differences:
+
+- Say `y` when `body` asks if you want it saved in memory. The program will look for it there, by its name, when it calls itself.
+- `if` brings a box with a question and two arrows. Work out `=`, leave the answer in the box of the question, and `eval` the whole `if`: click it outside its three boxes. It stops, and asks for the branch that it does not know.
+- When you have shown a branch, `remember` and stop. To go back to the main program, click `body` and the icon again, move the mouse away, and wait for a second `ok`. The first time, stop there too. The second time press the middle button, "suspend": "stop" takes away the last thing in the list, which the first time is the question, and the second time a step of yours.
+- Start with a 1. Then put a 2, and `eval`: it asks for the other branch. There, bring a second factorial from memory: `constant`, `'factorial'`, `memory`, and a free place with the right button. Give it the 2 minus 1, and `eval` it. It already knows that case.
+
+It remembers the same steps as the code printed in the thesis. With a 3 it then runs alone, and says 6.
+
 ## The factorial of 6
 
 [`factorial.txt`](factorial.txt) is the code that Pygmalion remembered while Smith showed it the factorial of 6, printed on page 183-B of the dissertation. We only changed the places of the icons, for our screen. With the mouse over "smalltalk", type each line and the Down arrow. This is the factorial of 3:
@@ -133,7 +162,7 @@ store (6) value
 Eval (6)
 ```
 
-The first makes an icon called "factorial", the sixth on the screen. The next two put a 3 in it, by way of "mouse value". The last one evaluates it, and you see every step: it takes seven or eight minutes on an Alto, and at the end the icon says 6.
+The first makes an icon called "factorial", the sixth of Pygmalion's icons: the menu and the four windows are the first five. If you have made others, its number is higher. The next two put a 3 in it, by way of "mouse value". The last one evaluates it, and you see every step: it takes seven or eight minutes on an Alto, and at the end the icon says 6.
 
 With `constant 6` in place of `constant 3` it takes about twenty minutes, calls itself five times and gives 720. The memory is enough for it. We also saw 24 for 4, and 120 for 5.
 

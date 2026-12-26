@@ -71,6 +71,15 @@
      sp i's frame print disp ← '.' cr cr).
     (☞c ← i's container.
      c has i's ix i's iy ⇒ ()
+@@ -222,7 +238,7 @@
+ 
+ to announce x
+   (:x.
+-   within dispframe 192 320 16 16 string 40
++   within dispframe 192 320 0 16 string 40
+     (disp clear.
+      disp ← x.
+      disp ← '...'))
 @@ -424,7 +440,7 @@
  to nameout i
    (:i's
@@ -86,7 +95,7 @@
    (:i change position to :x :y.
 -   within dispframe 112 400 32 432 nil(disp fclear).
 -   :i's value map from 6(xi display shape))
-+   within dispframe 16 480 98 152 nil(disp fclear).
++   within dispframe 14 484 98 152 nil(disp fclear).
 +   :i's value map from 6([xi ☞display xi's displayed] eval))
  
  to sorry
@@ -164,7 +173,7 @@
  
  to opif
    (waitmouse '  position' dashes dashes.
-@@ -997,12 +1013,11 @@
+@@ -997,12 +1013,12 @@
      (memq ☞\ GET number ☞DO ⇒ ()
       addto number ☞(◁\ ⇒ (⇑:x * (SELF + x / 2) / x)).
       addto dispframe ☞(◁print ⇒ (buf print)).
@@ -178,11 +187,12 @@
 +     (GET dispframe ☞DO)[79][28] ← ☞frmht.
 +     (GET dispframe ☞DO)[79][29] ← ☞+.
 +     (GET dispframe ☞DO)[79][30] ← 0.
-+     (GET dispframe ☞DO)[79][66] ← ☞white.
++     (GET dispframe ☞DO)[79][65] ← 0.
++     (GET dispframe ☞DO)[79][66] ← 0.
       ☞sysUSER ← GET USER ☞DO.
       ☞sysDISP ← disp).
     ☞dashes ← ' ----------'.
-@@ -1019,13 +1034,13 @@
+@@ -1019,13 +1035,13 @@
     ☞remembermode ← false.
     initworld initmenu initmouse initremember initsmalltalk initicons.
     World's frame clear.
@@ -198,7 +208,7 @@
  ☞baseicon ← ☞i ← icon 'if' basex+0 192 basey+0 112 nil.
  i's shape ← ☞(value[1] display name. value[2] display value. value[3] display value. startline 
  **66 18. drawline 124 18. drawline 114 10. drawline 114 26. drawline 124 18. startline 66 34. 
-@@ -1056,14 +1071,14 @@
+@@ -1056,14 +1072,14 @@
     baseicon display delete)
  
  to initmenu i
@@ -215,7 +225,7 @@
           0 < x < menuops length + 1 ⇒
            (sp menunames[x] print.
             ☞operation ← menuops[x].
-@@ -1079,7 +1094,7 @@
+@@ -1079,7 +1095,7 @@
     ☞menunames ← supervector 50.
     ☞menuops ← supervector 50.
     within Menu's frame
@@ -224,7 +234,7 @@
         ((icons undefined create opcreate change opchange delete opdelete copy opcopy refresh
  ** oprefresh show opshow name opname value opvalue shape opshape body opbody)
            (opcodes undefined
-@@ -1090,19 +1105,19 @@
+@@ -1090,19 +1106,19 @@
  **)
            (others undefined memory opmemory disk opdisk next opnext display opdisplay rememb
  **er opremember draw opdraw text optext trace optrace constant opconstant plot opplot exit ope
@@ -248,7 +258,7 @@
     Mouse's shape ← ☞(nameout SELF).
     Mouse's runcode ← nil.
     Mouse's fetcher ← iconfetch.
-@@ -1111,7 +1126,7 @@
+@@ -1111,7 +1127,7 @@
       within Mousevalue's frame
        (disp clear.
         Mouse's value ← y print)).
@@ -257,7 +267,7 @@
     Mousevalue's value ← supervector initially ☞('' '' '').
     Mousevalue's shape ← Mouse's shape.
     Mousevalue's runcode ← nil.
-@@ -1119,7 +1134,7 @@
+@@ -1119,7 +1135,7 @@
     Mousevalue's storer ← specialstore)
  
  to initremember
@@ -266,7 +276,7 @@
     Remember's value ← false.
     Remember's shape ← ☞(nameout SELF).
     Remember's runcode ← ☞
-@@ -1135,7 +1150,7 @@
+@@ -1135,7 +1151,7 @@
     Remember's storer ← specialstore)
  
  to initsmalltalk
@@ -275,7 +285,7 @@
     Smalltalk's shape ← ☞(nameout SELF).
     Smalltalk's body ← ☞
      (cr disp ← 'input? '.
-@@ -1150,7 +1165,7 @@
+@@ -1150,7 +1166,7 @@
     Smalltalk's storer ← ☞(Mouse's value print))
  
  to initworld

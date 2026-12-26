@@ -8,7 +8,7 @@ source "$ROOT/../shared/diablo31.sh"
 trap 'rm -rf "$WORK"' EXIT
 
 readonly PACK="${1:-pygmalion.dsk}"
-readonly PACK_SHA256="c68917e9371524b628ca642fe5c71fb1bb41b4816526e979c8bd1c46b5716289"
+readonly PACK_SHA256="0a2f7c29549450fc03e38da3ee6502f399263b35b6461da8841e698d5856e0e9"
 readonly CONTRALTO2_COMMIT="e3681fbc30d129172b4c306aaee8c4e71ae1a458"
 readonly SMALLTALK_PACK_URL="https://raw.githubusercontent.com/jdersch/Contralto2/$CONTRALTO2_COMMIT/Contralto/Disks/animation.dsk"
 readonly SMALLTALK_PACK_SHA256="fbc4742e1e2c61e16337c258bd13082e64d38c8e739e824967a87f688c0437dd"
