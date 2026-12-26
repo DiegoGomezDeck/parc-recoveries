@@ -1,7 +1,10 @@
-# TeX on the Alto (1980)
+# TeX of Xerox PARC (1980), a partial backport to the Alto
 
 Donald Knuth wrote the first TeX in 1978, for the machines of Stanford. At Xerox PARC, Doug Wyatt wrote it again in Mesa. The sources are in the archive, `[Cyan]<Tex>MesaTex79Sources`,
-with changes until September 1980, but no compiled copy, and the files with the measures of the fonts are lost. This recipe puts it back together: you compile TeX on the Alto itself, and it sets pages with formulas again.
+with changes until September 1980, but no compiled copy, and the files with the measures of the fonts are lost. With this recipe you compile TeX on the Alto itself, and it sets pages with formulas.
+
+**It is a partial backport.** The sources that survive were finished for the Dolphin and the Dorado, the successors of the Alto. They name the Alto II XM too, but there the part that draws on the screen stops with an error: `AltoBitBlt not implemented`.
+We wrote that part, and changed how a page is kept in memory; the rest is as PARC left it. An earlier version may have run on an Alto: we found nothing that says so.
 
 <img src="images/mathematics.png" width="98%" alt="A printed page, Mathematics in Computer Modern, with the roots of a quadratic equation, a sum and an integral">
 
@@ -20,8 +23,8 @@ Computer History Museum offers its files for non-commercial use only: read its t
 ## What was missing
 
 - **A compiled TeX.** The sources have 72 modules for Mesa 6. They compile and bind on the Alto, with one more file, `BcplOps.bcd`.
-- **The page on the screen.** The source says of that part: "won't work on Alto". It was only written for the Dolphin and the Dorado. We wrote the part of the Alto. It draws all the letters with one font, so ligatures and the signs of mathematics look wrong there; on paper they are right.
-- **The pages in the memory.** TeX builds a page in the extended memory, one byte at a time, and on the Alto it came out as garbage. We changed it to write whole words.
+- **The page on the screen.** The source says of that part: "won't work on Alto". Its definitions are "for AltoIIXM and D-machines", but only the drawing of the D-machines, the Dolphin and the Dorado, was there. We wrote that of the Alto. It draws all the letters with one font, so ligatures and the signs of mathematics look wrong there; on paper they are right.
+- **The pages in the memory.** TeX builds a page in the extended memory, one byte at a time, and on the emulated Alto it came out as garbage. We changed it to write whole words.
 - **The measures of the fonts.** `tex-metrics`, a script of ours, makes them again: those of Computer Modern from files of December 1980 in a newer format, and those of Times Roman, Helvetica and Hippo from the fonts of the printer, `Spruce.Fonts` of Clover, of June 1984.
 - **The files of macros.** `basic.tex` is lost too, so our documents say everything that they need.
 
