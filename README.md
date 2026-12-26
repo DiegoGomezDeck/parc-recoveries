@@ -1,6 +1,6 @@
 # parc-recoveries
 
-Recipes that bring software of Xerox PARC back to life, on emulators of the machines it was written for.
+Recipes that bring software of Xerox PARC back to life, on emulators of its machines. Where a program never ran on the machine of the recipe, we call it a backport.
 
 Each recipe downloads original files from the archives that publish them, repairs or assembles what is missing, and says how to run the
 result. Each one also tells what was broken, how we found it, and what we have not checked.
@@ -33,6 +33,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/messenger/README.md"><img src="alto/messenger/images/thumbnail.png" width="160" alt="Messenger"></a> | Xerox Alto I and II | [Messenger](alto/messenger/README.md) | 1981 | A message that wakes the Alto of the person you call; needs the Gateway |
 | <a href="alto/tex/README.md"><img src="alto/tex/images/thumbnail.png" width="160" alt="TeX"></a> | Xerox Alto II with 3K of control RAM | [TeX](alto/tex/README.md) | 1980 | Knuth's TeX, in Mesa: a partial backport to the Alto, with formulas in Computer Modern |
 | <a href="alto/straw/README.md"><img src="alto/straw/images/thumbnail.png" width="160" alt="Straw"></a> | Xerox Alto II with 3K of control RAM | [Straw](alto/straw/README.md) | 1980 | Photographs on the page: size, crop, turn and change the grays, years before Photoshop |
+| <a href="alto/mockingbird/README.md"><img src="alto/mockingbird/images/thumbnail.png" width="160" alt="Mockingbird"></a> | Xerox Alto II with 3K of control RAM | [Mockingbird](alto/mockingbird/README.md) | 1982 | A score editor for composers: a backport from the Dorado to the Alto |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

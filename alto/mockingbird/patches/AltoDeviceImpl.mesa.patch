@@ -1,0 +1,8 @@
+--- a/AltoDeviceImpl.mesa
++++ b/AltoDeviceImpl.mesa
+@@ -313,3 +313,4 @@
+ 	blt: Blt.Handle=Blt.New[d.bca,d.bmr];
+-	BltStyle[blt,style]; blt.bbt.sourcetype_andgray;
++	BltStyle[blt,style];
++	blt.bbt.sourcetype_(IF style.paint=invert THEN block ELSE andgray);
+ 	RETURN[blt];

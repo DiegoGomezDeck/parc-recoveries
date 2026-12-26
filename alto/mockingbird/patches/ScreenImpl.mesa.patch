@@ -1,0 +1,22 @@
+--- a/ScreenImpl.mesa
++++ b/ScreenImpl.mesa
+@@ -4,2 +4,3 @@
+ DIRECTORY
++	AltoHardware USING [BankRegisters],
+ 	CursorDefs,
+@@ -181,2 +182,3 @@
+ keyboard _ StreamDefs.GetDefaultKey[];
++ShowBank[1];
+ screen _ NewContext[NIL];
+@@ -193,2 +195,7 @@
+ 
++ShowBank:PROCEDURE[bank:[0..3]] =
++BEGIN
++AltoHardware.BankRegisters[DWT].normal _ bank;
++END;
++
+ ReadCommandLine:PROCEDURE =
+@@ -676,2 +683,3 @@
+ Score.StopListening[]; 
++ShowBank[0];
+ ImageDefs.StopMesa; 

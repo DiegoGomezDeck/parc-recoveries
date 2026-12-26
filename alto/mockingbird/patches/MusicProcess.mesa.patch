@@ -1,0 +1,17 @@
+--- a/MusicProcess.mesa
++++ b/MusicProcess.mesa
+@@ -7,3 +7,2 @@
+ 	IODefs USING [WriteLine,WriteNumber,WriteString],
+-	Mopcodes USING [zMISC],
+ 	MusicDefs,
+@@ -855,6 +854,8 @@
+ RealStartMicrocode:PROCEDURE = 
+-MACHINE CODE BEGIN Mopcodes.zMISC, 244B END;
++BEGIN ERROR NoMicrocode; END;
++
++NoMicrocode:ERROR = CODE;
+ 
+ RealStopMicrocode:PROCEDURE = 
+-MACHINE CODE BEGIN Mopcodes.zMISC, 245B END;
++BEGIN END;
+ 

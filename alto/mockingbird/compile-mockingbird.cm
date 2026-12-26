@@ -1,0 +1,5 @@
+Compiler /bn-l MusicDefs MusicFileDefs MusicHardwareDefs CursorDefs Utility Sheet Beam Chord Heuristic Note Piece Score Screen Selection Sync Interface Voice BeamImplA BeamImplB/-b-n-l ChordImpl FilerImpl HeuristicImpl NoteImpl PieceImplA PieceImplB Spacing ScoreImpl SelectionImpl SheetImplA SheetImplB SyncImpl MusicProcess VoiceImpl InterfaceImplA InterfaceImplB InterfaceImplC ScreenImpl UtilityImpl
+Compiler /bn-l AltoDeviceImpl PressOut
+Mesa.image Binder CedarGraphics/c
+Mesa.image Binder music
+// Mockingbird is compiled
