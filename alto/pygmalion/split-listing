@@ -4,20 +4,13 @@
 import re
 import sys
 
-CODES_OF_1975 = str.maketrans({'☞': '"', '⇒': '?', '⇑': '!', '◁': '%', '←': '_', '☺': '@', '‽': '#', '\n': '\r'})
-POSSESSIVE    = '\x13'
-DO_IT         = '\x1e'
+from characters_of_1975 import encoded
 
 
 def definitions_of(listing):
     whole_lines = listing.replace('\n**', '')
     chunks      = re.split(r'\n+(?=to |\( initall)', whole_lines)
     return [chunk.strip() for chunk in chunks if chunk.startswith('to ')]
-
-
-def encoded(definition):
-    text = re.sub(r"'s\b", POSSESSIVE, definition).translate(CODES_OF_1975)
-    return (text + DO_IT + '\r\r').encode('ascii')
 
 
 def main(listing_path, prefix, *first_definitions):

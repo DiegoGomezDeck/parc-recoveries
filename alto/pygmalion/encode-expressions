@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+# Usage: ./encode-expressions expressions.txt > FILE.st
+
+import sys
+
+from characters_of_1975 import encoded
+
+
+def main(path):
+    with open(path, encoding='utf-8') as file:
+        expressions = file.read().strip().split('\n\n')
+    for expression in expressions:
+        sys.stdout.buffer.write(encoded(expression))
+
+
+main(*sys.argv[1:])

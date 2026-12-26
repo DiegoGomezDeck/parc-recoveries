@@ -1,0 +1,19 @@
+☞disp ← dispframe 16 480 8 330 string 200
+
+☞edit ← ☞veced ← ☞classprint ← ☞show ← ☞showev ← ☞pshow ← ☞newchars ← ☞quit ← ☞os ← nil
+
+filin 'pygmalion1.st'
+
+filin 'pygmalion2.st'
+
+filin 'pygmalion3.st'
+
+filin 'pygmalion4.st'
+
+filin 'pygmalion5.st'
+
+filin 'pygmalion6.st'
+
+filin 'pygmalion7.st'
+
+initall

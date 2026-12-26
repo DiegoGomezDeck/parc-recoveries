@@ -2,14 +2,16 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
-**This is the code of Pygmalion, copied from paper. It is not a program that runs, not yet.** The disk was lost, and what survives is the listing printed in a thesis: 17 pages of Smalltalk-72. We typed them in, and here they are, in [`pygmalion.txt`](pygmalion.txt).
-The Smalltalk-72 of an Alto reads all of it, and it fits in the memory, if you give up part of the screen. Nobody has made it work again.
+**Pygmalion runs again.** The disk was lost, and what survived is the listing printed in a thesis: 17 pages of Smalltalk-72. We typed them in, as they are, in [`pygmalion.txt`](pygmalion.txt), and with a patch of a few dozen lines the Smalltalk-72 of an Alto runs them.
+Here it works out the factorial of 6, the example of the thesis, with the program printed there. It is the one that crashed the last time that anybody asked for it.
 
 Pygmalion is by David Canfield Smith, from his thesis at Stanford. His advisers were Alan Kay, of PARC, and Kenneth Colby, of Stanford.
 
-<img src="images/if.png" width="48%" alt="The Alto's screen: the definition initicons in Smalltalk-72, with many lines that say drawline and two numbers, and the names of the icons if, true branch and false branch"> <img src="images/table.png" width="48%" alt="The Alto's screen: the definition of table, in Smalltalk-72, with small pictures of hands and eyes among the words">
+<img src="images/menu.png" width="48%" alt="The Alto's screen: Pygmalion's menu, its windows mouse value, remembered, smalltalk and mouse, and an icon with two empty boxes and a plus sign between them"> <img src="images/6-minus-1.png" width="48%" alt="Icons: a 6; a box that says false, with arrows to true and false; 6 times an empty box; 6 minus 1">
 
-Pygmalion's code, read by Smalltalk-72 on the Alto and written by it again. On the left, the code that draws the icon of `if`, with its two arrows. On the right, `table`, which keeps the icons by name.
+<img src="images/6-times-120.png" width="48%" alt="The same icons, now with 6 times 120"> <img src="images/720.png" width="48%" alt="A single icon with 720, and mouse value 720">
+
+On top, an icon to add two numbers, chosen in the menu with the mouse, and the factorial of 6 on its way down: 6 is not 1, so it takes 1 away and will call itself. Below, the way back, 6 times 120, and the result, 720 in the icon that had the 6. The thesis has the same pictures on pages 177 to 183.
 
 ## What was new
 
@@ -38,6 +40,10 @@ Alan Kay [remembers](https://worrydream.com/EarlyHistoryOfSmalltalk/) Pygmalion 
 
 ## How far to trust the copy
 
+<img src="images/if.png" width="48%" alt="The Alto's screen: the definition initicons in Smalltalk-72, with many lines that say drawline and two numbers, and the names of the icons if, true branch and false branch"> <img src="images/table.png" width="48%" alt="The Alto's screen: the definition of table, in Smalltalk-72, with small pictures of hands and eyes among the words">
+
+Two pieces of the code, read by Smalltalk-72 on the Alto and written by it again: the drawing of the icon `if`, and `table`, which keeps the icons by name.
+
 The thesis was printed twice in 1975, with the same program and other line breaks. We copied the [report of June](https://archive.org/details/DTIC_ADA016811), Stanford memo AIM-260, pages 164 to 180, which is faint in places.
 Then we compared the copy with the [dissertation of May](https://books.google.com/books?id=58U-AAAAIAAJ), pages 208 to 225, which Google Books scanned from the library of Stanford and is much sharper.
 
@@ -56,35 +62,41 @@ The dissertation settled the places where the report is faint: broken 4s, lost p
 
 The signs: `☞` the hand, which quotes the next word; `◁` the eye, which looks for a word in the message; `⇒` then; `⇑` answers; `←` puts a value; `☺` the turtle.
 
-## What it lacks to run
+## What we changed to run it
 
-**Room on the screen.** The 89 definitions want about 14,000 words, and Smalltalk-72 starts with 6,600 free. But it has its own way out: `expand 200` takes 200 lines from the screen and gives their memory to the programs. On our disk that is not enough, because its Smalltalk keeps some memory for animations and sets a limit there. We remove the limit first, with one number in address 109.
-All the definitions then fit at once, but Pygmalion draws on 680 lines, and there are 368. Its windows would have to move.
+The listing stays as printed. Our changes are in a patch, [`patches/pygmalion.txt.patch`](patches/pygmalion.txt.patch), where you can see each one.
 
-| Lines of screen | Words free | Free with the 89 definitions |
-|---|---|---|
-| 568, as it starts | 6648 | they do not fit |
-| 368, after `expand 200` | 16998 | 3370 |
-| 248, after `expand 320` | 20838 | 7210 |
+**The Smalltalk is newer.** Smith wrote for one of before 1975, and the one on our disk is of May 1975.
+- Some words changed: `frame param` is now `frame's`, the colors of a border have names, and `mfindt` gives a vector and not a number.
+- A vector now answers `map` by itself, before Smith's own class can.
+- `false is vector` now counts as true, so we give `false` a better answer.
+- The listing changes pieces of Smalltalk by their position. Those positions hold other things now. We looked for the new ones for the frames of the windows, and left out two changes to the printing of code and to files.
 
-We do not know how it fitted for Smith. His Smalltalk was older, `initall` deletes the functions of the start when it ends, and `plot` comes from a file the first time you use it.
+**Names that the listing uses and does not have.** We wrote the plain drawing functions: `penup`, `pendn`, `go`, `goto`, `up`, `right`, `black` and `white`. `opdone`, `opreturn`, `trace` and the file `xplot` are still missing, so "done", "return", "trace" and "plot" in the menu do not work. In the icon "remembered", three buttons only have `'...'`: that part was not written.
 
-**Names that the listing uses and does not have.** The file `xplot`; `trace`, `opdone` and `opreturn`, which the menu offers; and the plain drawing functions `penup`, `pendn`, `go`, `goto`, `up`, `right`, `black` and `white`. In the icon "remembered", three buttons only have `'...'`, so that part was not written.
+**Two faults when it draws the icons again.** They show when a program calls itself and comes back.
+- To erase the icon of an operation, such as `*`, it draws the icon in white; to draw it, it writes the name; and to write the name, it erases the icon. As printed, that never ends. We changed the order of two lines.
+- It drew every icon by its shape, also one that already showed its value, and that failed. Now it draws each one as it was, as in the figures of the thesis.
 
-**An older Smalltalk.** The listing changes pieces of Smalltalk itself by their position, as in its first line. In the Smalltalk of our disk, of May 1975, those positions hold other things.
+We do not know if Smith had these two faults, or if the older Smalltalk avoided them. The figures of the thesis come from another version: their menu has other words.
 
-## Read it on an Alto
+**Room.** The 89 definitions want about 14,000 words, and Smalltalk-72 starts with 6,600 free. Two lines get the rest: one removes a limit that keeps memory for animations, and `expand 200` takes 200 lines from the screen. Then we drop the editor of Smalltalk and a few more things that Pygmalion does not use. When Pygmalion has started, 4,884 words are free.
+Pygmalion drew on 680 lines, and now there are 368, so we moved its windows: the menu lies along the top, and not down the left side.
 
-The script makes a disk with Smalltalk-72 and the six files. You need `bash`, `curl`, `tar`, `shasum`, `python3` and a C compiler. It needs the folder `alto/shared` beside this one, so clone the whole repository.
+**What we have not tried.** To show Pygmalion a program with the mouse, and see it remember the steps: our factorial comes from a file. Nor the parts of the menu for drawing, for text and for the disk.
+
+## Run it
+
+The script makes a disk with Smalltalk-72 and Pygmalion. You need `bash`, `curl`, `tar`, `shasum`, `patch`, `python3` and a C compiler. It needs the folder `alto/shared` beside this one, so clone the whole repository.
 
 ```sh
 ./build-pygmalion-pack.sh
 ```
 
 It writes `pygmalion.dsk`, a Diablo 31 pack, and checks that it has the sha256 it had for us. Smalltalk comes from the disk `animation.dsk` of ContrAlto 2. One of its files, `asmall.sv`, has a damaged description that stops our tool, so the script copies the 17 files of `smalltalk-files` to a new pack.
-`split-listing` puts in the characters that the Alto used in 1975, and joins the lines cut by `**`. It leaves out the change of the first lines and the call of the last one, which starts the program.
+`split-listing` cuts the listing in seven files, with the characters that the Alto used in 1975.
 
-We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I; we used its core with a small program of ours in place of its windows. It also works on our own emulator, Interim: the six files load together, and the words left are the same.
+It runs on our own emulator, Interim, where we took the pictures, and on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I, where we used its core with a small program of ours in place of its windows. There we only asked for the factorial of 3.
 
 Load `pygmalion.dsk` in drive 0. Give the date as `12/18 1200` and type `smalltalk`. At the `->`, type
 
@@ -94,32 +106,36 @@ filin ALLDEFS
 
 and Return. The screen goes white for about two minutes. Type `junta` and Return, even if you do not see it, and wait for `Welcome to SMALLTALK [May 5]`.
 
-From here on the Down arrow runs a line; Return only starts another. The window is at the bottom, and most of it is below the screen, so you type the first lines without seeing them well. For `←` press the Left arrow, and for `☞`, Shift and the quote.
+From here on the Down arrow runs a line; Return only starts another. For `←` press the Left arrow. The window is at the bottom, and most of it is below the screen, so you type these lines without seeing them well:
 
 ```
-to dsoff ()
 mem 109 ← 0 - 512
 expand 200
-☞disp ← dispframe 16 480 8 330 string 800
+filin 'start.st'
 ```
 
-The first line keeps the screen on while it reads. The second removes the limit, and with it the animations. The third gives the memory of 200 lines to Smalltalk. The last opens a better window. Then read the six files, one after another; each takes from one to three minutes:
+The last one reads all of Pygmalion, with the screen white. An Alto needs about ten minutes, so run your emulator as fast as it goes. When the prompt is back, type
 
 ```
-filin 'pygmalion1.st'
+init
 ```
 
-<img src="images/loaded.png" width="48%" alt="The Alto's screen: the names of the last twelve definitions, from opshape to initworld, and the number 3370">
+and Pygmalion draws its screen. Now the mouse decides. Click a word of the menu with the left button, and the window "mouse" says what each button does next: click `+`, for example, and then a free place on the screen. To type, keep the mouse over the window "smalltalk".
 
-The last part, read after the other five, and the words that are left.
+## The factorial of 6
 
-It writes the name of each definition that it reads. When the prompt is back,
+[`factorial.txt`](factorial.txt) is the code that Pygmalion remembered while Smith showed it the factorial of 6, printed on page 183-B of the dissertation. We only changed the places of the icons, for our screen. With the mouse over "smalltalk", type each line and the Down arrow. This is the factorial of 3:
 
 ```
-show blink
+filin 'factorial.st'
+constant 3
+store (6) value
+Eval (6)
 ```
 
-writes a definition again, as Smalltalk keeps it. `(mem 63) - mem 62` says how many words are free.
+The first makes an icon called "factorial", the sixth on the screen. The next two put a 3 in it, by way of "mouse value". The last one evaluates it, and you see every step: it takes seven or eight minutes on an Alto, and at the end the icon says 6.
+
+With `constant 6` in place of `constant 3` it takes about twenty minutes, calls itself five times and gives 720. The memory is enough for it. We also saw 24 for 4, and 120 for 5.
 
 ## To read
 

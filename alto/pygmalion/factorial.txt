@@ -1,0 +1,32 @@
+☞f ← icon 'factorial' 16 48 104 32 nil.
+f's shape ← ☞(SELF display value).
+f's body ← iconcontext World f ☞
+  ((IF 112 104
+     ((constant 1)
+      (store (6) value))
+     ((opcode * 320 104)
+      (opcode - 320 176)
+      (fetch (6) value)
+      (store (8 1) value)
+      (store (9 1) value)
+      (constant 1)
+      (store (9 2) value)
+      (constant 'factorial')
+      (memory fetch 16 200)
+      (Eval (9))
+      (store (10) value)
+      (Eval (10))
+      (fetch (10) value)
+      (store (8 2) value)
+      (Eval (8))
+      (store (6) value)))
+   (opcode = 320 104)
+   (fetch (6) value)
+   (store (8 1) value)
+   (constant 1)
+   (store (8 2) value)
+   (Eval (8))
+   (store (7 1) value)
+   (delete (8))
+   (Eval (7))).
+Icontable['factorial'] ← f copy containerless.
