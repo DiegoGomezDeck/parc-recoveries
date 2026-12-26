@@ -34,6 +34,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/tex/README.md"><img src="alto/tex/images/thumbnail.png" width="160" alt="TeX"></a> | Xerox Alto II with 3K of control RAM | [TeX](alto/tex/README.md) | 1980 | Knuth's TeX, in Mesa: a partial backport to the Alto, with formulas in Computer Modern |
 | <a href="alto/straw/README.md"><img src="alto/straw/images/thumbnail.png" width="160" alt="Straw"></a> | Xerox Alto II with 3K of control RAM | [Straw](alto/straw/README.md) | 1980 | Photographs on the page: size, crop, turn and change the grays, years before Photoshop |
 | <a href="alto/mockingbird/README.md"><img src="alto/mockingbird/images/thumbnail.png" width="160" alt="Mockingbird"></a> | Xerox Alto II with 3K of control RAM | [Mockingbird](alto/mockingbird/README.md) | 1982 | A score editor for composers: a backport from the Dorado to the Alto |
+| <a href="alto/simmos/README.md"><img src="alto/simmos/images/thumbnail.png" width="160" alt="SimMOS"></a> | Xerox Alto II with 3K of control RAM | [SimMOS](alto/simmos/README.md) | 1980 | A simulator of chips by Martin Newell, with a circuit of 581 transistors to try it on. Builds on [JaM](alto/jam/README.md) |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

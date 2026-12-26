@@ -1,0 +1,27 @@
+(half)
+((half.clock half.in half.out) /getargs
+ (half.gate) gennames
+ half.clock half.in half.gate etrans
+ half.gate half.out inverter
+).cvx .def
+
+(cell)
+((cell.in cell.out) /getargs
+ (cell.middle) gennames
+ (phi1) cell.in cell.middle half
+ (phi2) cell.middle cell.out half
+).cvx .def
+
+(in) (s1) cell
+(s1) (s2) cell
+(s2) (s3) cell
+(s3) (s4) cell
+
+(clock1)
+((phi1) hi (phi2) lo simstep
+ (phi1) lo (phi2) hi simstep
+).cvx .def
+
+(ins) [ (in) ] .def
+(outs) [ (s1) (s2) (s3) (s4) ] .def
+(in) (110100000000) .def

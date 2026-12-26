@@ -1,0 +1,21 @@
+(wire)
+((wire.from wire.to) /getargs
+ (VDD) wire.from wire.to etrans
+).cvx .def
+
+(power)
+((power.node) /getargs
+ power.node power.node (96) power.node power.node (VDD) redefinetrans
+).cvx .def
+
+(118) power (158) power (194) power (399) power (470) power
+(517) power (554) power (745) power (813) power (861) power
+(897) power (1095) power (1165) power (1217) power (1255) power
+(1445) power (1511) power (1562) power (1599) power (1793) power
+
+(1600) (1898) wire
+(197) (300) wire
+(557) (651) wire
+(900) (993) wire
+(1258) (1350) wire
+(1602) (1693) wire

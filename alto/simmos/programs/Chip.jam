@@ -1,0 +1,19 @@
+(bobrow.sim) simread
+
+(clock1)
+((Phi1U) hi (Phi1D) hi (Phi2) lo simstep
+ (Phi1U) lo (Phi1D) lo (Phi2) hi simstep
+).cvx .def
+
+(ins) [ (In1) (In2) (In3) (In4) (TransIn) (InvalidIn) ] .def
+(outs) [ (Out1) (Out2) (Out3) (Out4) (TransOut) (InvalidOut) ] .def
+
+(In1)       (101000000000) .def
+(In2)       (011000000000) .def
+(In3)       (110000000000) .def
+(In4)       (110000000000) .def
+(TransIn)   (010000000000) .def
+(InvalidIn) (000111111111) .def
+
+(In1) lo (In2) lo (In3) lo (In4) lo (TransIn) lo (InvalidIn) hi
+(Phi1U) hi (Phi1D) hi (Phi2) hi simstep
