@@ -1,0 +1,12 @@
+Mesa.image
+Compiler.image
+Binder.image
+RunMesa.run
+MesaFont.al
+IODefs.bcd
+ImageDefs.bcd
+InlineDefs.bcd
+MiscDefs.bcd
+StreamDefs.bcd
+StringDefs.bcd
+SystemDefs.bcd

@@ -94,7 +94,7 @@ patch_source() {
 }
 
 insert_sources() {
-  local list="$1" patches="$2" url name sha256
+  local list="$1" patches="${2:-}" url name sha256
   while read -r url name sha256; do
     download "$url" "$WORK/$name" "$sha256"
     patch_source "$WORK/$name" "$patches/$name.patch"
