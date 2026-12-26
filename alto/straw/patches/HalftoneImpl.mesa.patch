@@ -1,0 +1,117 @@
+--- a/HalftoneImpl.mesa
++++ b/HalftoneImpl.mesa
+@@ -9,3 +9,3 @@
+ 	InlineDefs: FROM "InlineDefs" USING [BITSHIFT,BITOR,BITAND,
+-		LongMult,LongDiv,HighHalf--,LowHalf--],
++		LongMult,LongDiv,LongCOPY,HighHalf,LowHalf],
+ 	GraphicsDefs: FROM "GraphicsDefs" USING [Bitmap,GetDefaultBitmapHandle],
+@@ -252,2 +252,12 @@
+ 
++AltoRead: PROCEDURE [addr: LONG POINTER] RETURNS [val: CARDINAL] =
++BEGIN
++InlineDefs.LongCOPY[from: addr,nwords: 1,to: MakeLongPointer[@val,0]];
++END;
++
++AltoWrite: PROCEDURE [addr: LONG POINTER,val: CARDINAL] =
++BEGIN
++InlineDefs.LongCOPY[from: MakeLongPointer[@val,0],nwords: 1,to: addr];
++END;
++
+ SoftPrintLine1: PROCEDURE [p: LONG POINTER TO ARRAY [0..0) OF UNSPECIFIED] = 
+@@ -315,48 +325,50 @@
+ BEGIN
+--- DKW: For now, this is a noop on Alto
+---p: POINTER TO PACKED ARRAY OF [0..377B] _ InlineDefs.LowHalf[pixelArray]; 
+---sw: POINTER TO ARRAY [0..0) OF CARDINAL _ InlineDefs.LowHalf[screenWord]; 
+---FOR x IN [xMin..xMin+halftoneParams.nInputPixels) DO
+---	val _ MIN[MAX[0,p[x]-halftoneParams.black],halftoneParams.range];
+---	WHILE jctr < 0 DO
+---		error _ CascadeRight+val;
+---		IF error < 0 THEN //print black
+---			BEGIN OPEN LongDefs;
+---			SELECT bMode FROM
+---				2,3 => //Bottom to Top or Bottom to Top
+---					AltoWrite[addr: screenWord,
+---						val: InlineDefs.BITOR[AltoRead[screenWord],bit]];
+---				ENDCASE => //Left to Right or Right to Left
+---					AltoWrite[addr: screenWord+bitCount/16,
+---						val: InlineDefs.BITOR[AltoRead[screenWord+bitCount/16],
+---								BitTable[bitCount MOD 16]]];
+---			END
+---		ELSE error _ error-halftoneParams.range;
+---		s_BITAND[error,100000B];
+---		SELECT InlineDefs.BITAND[error,3] FROM
+---			0=>BEGIN error _ BITSHIFT[error,-1]+s;
+---				error1 _ BITSHIFT[error,-1]+s;END;
+---			1=>BEGIN error _ BITSHIFT[error,-1]+s;
+---				error1 _ BITSHIFT[error,-1]+s;error _ error+1;END;
+---			2=>BEGIN error _ BITSHIFT[error,-1]+s;
+---				error1 _ BITSHIFT[error,-1]+s;error _ error+1;END;
+---			ENDCASE=>BEGIN error _ BITSHIFT[error,-1]+s;
+---				error1 _ BITSHIFT[error,-1]+s+1;END;
+---		IF bMode < 2 THEN errorVec[bitCount] _ CascadeDiag+error1
+---		ELSE errorVec[bitCount] _ CascadeDiag+error;
+---		CascadeDiag_error1;
+---		bitCount _ bitCount+1; //right 3/4 of the time
+---		SELECT bMode FROM
+---			2 => //Bottom to Top
+---				screenWord _ screenWord-halftoneParams.bitmapWidth;
+---			1 => //Right to Left
+---				bitCount _ bitCount-2;
+---			3 => //Top to Bottom
+---				screenWord _ screenWord+halftoneParams.bitmapWidth;
+---			ENDCASE; //normal=Left to Right, Top to Bottom
+---		CascadeRight _ errorVec[bitCount]+(IF bMode < 2 THEN error ELSE error1);
+---		jctr _ jctr + halftoneParams.nInputPixels;
+---	ENDLOOP; //while jctr < 0
+---	jctr _ jctr - halftoneParams.nOutputDots;
+---ENDLOOP; //FOR x
++lp: POINTER TO PACKED ARRAY OF [0..377B] _ InlineDefs.LowHalf[pixelArray];
++row: ARRAY [0..64) OF CARDINAL; --copy of the scan line, in the MDS
++IF bMode < 2 THEN InlineDefs.LongCOPY[
++	from: screenWord,nwords: bitmapWidth,to: MakeLongPointer[@row,0]]; 
++FOR x IN [xMin..xMin+halftoneParams.nInputPixels) DO
++	val _ MIN[MAX[0,lp[x]-halftoneParams.black],halftoneParams.range];
++	WHILE jctr < 0 DO
++		error _ CascadeRight+val;
++		IF error < 0 THEN --print black
++			BEGIN
++			SELECT bMode FROM
++				2,3 => --Bottom to Top or Bottom to Top
++					AltoWrite[addr: screenWord,
++						val: InlineDefs.BITOR[AltoRead[screenWord],bit]];
++				ENDCASE => --Left to Right or Right to Left
++					row[bitCount/16] _
++						InlineDefs.BITOR[row[bitCount/16],BitTable[bitCount MOD 16]];
++			END
++		ELSE error _ error-halftoneParams.range;
++		s_BITAND[error,100000B];
++		SELECT InlineDefs.BITAND[error,3] FROM
++			0=>BEGIN error _ BITSHIFT[error,-1]+s;
++				error1 _ BITSHIFT[error,-1]+s;END;
++			1=>BEGIN error _ BITSHIFT[error,-1]+s;
++				error1 _ BITSHIFT[error,-1]+s;error _ error+1;END;
++			2=>BEGIN error _ BITSHIFT[error,-1]+s;
++				error1 _ BITSHIFT[error,-1]+s;error _ error+1;END;
++			ENDCASE=>BEGIN error _ BITSHIFT[error,-1]+s;
++				error1 _ BITSHIFT[error,-1]+s+1;END;
++		IF bMode < 2 THEN errorVec[bitCount] _ CascadeDiag+error1
++		ELSE errorVec[bitCount] _ CascadeDiag+error;
++		CascadeDiag_error1;
++		bitCount _ bitCount+1; --right 3/4 of the time
++		SELECT bMode FROM
++			2 => --Bottom to Top
++				screenWord _ screenWord-halftoneParams.bitmapWidth;
++			1 => --Right to Left
++				bitCount _ bitCount-2;
++			3 => --Top to Bottom
++				screenWord _ screenWord+halftoneParams.bitmapWidth;
++			ENDCASE; --normal=Left to Right, Top to Bottom
++		CascadeRight _ errorVec[bitCount]+(IF bMode < 2 THEN error ELSE error1);
++		jctr _ jctr + halftoneParams.nInputPixels;
++	ENDLOOP; --while jctr < 0
++	jctr _ jctr - halftoneParams.nOutputDots;
++ENDLOOP; --FOR x
++IF bMode < 2 THEN InlineDefs.LongCOPY[
++	from: MakeLongPointer[@row,0],nwords: bitmapWidth,to: screenWord];
+ END;

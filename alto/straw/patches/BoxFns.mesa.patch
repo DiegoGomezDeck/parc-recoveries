@@ -1,0 +1,70 @@
+--- a/BoxFns.mesa
++++ b/BoxFns.mesa
+@@ -5,2 +5,3 @@
+ DIRECTORY
++	AltoBlt: FROM "AltoBlt",
+ 	BitBltDefs: FROM "BitBltDefs",
+@@ -10,3 +11,3 @@
+ BoxFns: PROGRAM
+-IMPORTS BitBltDefs, InlineDefs, GraphicsDefs
++IMPORTS AltoBlt, InlineDefs, GraphicsDefs
+ EXPORTS GraphicsDefs =
+@@ -191,3 +192,3 @@
+ 		END;
+-	BitBltDefs.BITBLT[mBLT];
++	AltoBlt.BITBLT[mBLT];
+ 	mBLT.dw _ maxWidth;
+@@ -209,3 +210,3 @@
+ 		END;
+-	BitBltDefs.BITBLT[mBLT];
++	AltoBlt.BITBLT[mBLT];
+ --move savedBits
+@@ -228,3 +229,3 @@
+ 		END;
+-	BitBltDefs.BITBLT[mBLT];
++	AltoBlt.BITBLT[mBLT];
+ 	mBLT.dw _ bbox.nBits;
+@@ -237,3 +238,3 @@
+ 		mBLT.sty _ 0;
+-		BitBltDefs.BITBLT[mBLT];
++		AltoBlt.BITBLT[mBLT];
+ 		END
+@@ -280,3 +281,3 @@
+ 		END;
+-	BitBltDefs.BITBLT[mBLT];
++	AltoBlt.BITBLT[mBLT];
+ 	mBLT.dlx _ MAX[-INTEGER[cornerX],0];
+@@ -297,3 +298,3 @@
+ 		END;
+-	BitBltDefs.BITBLT[mBLT];
++	AltoBlt.BITBLT[mBLT];
+ 	END; -- end of "real" MoveRectangle code
+@@ -370,13 +371,13 @@
+ 		pBLT.dw _ maxWidth-dx;pBLT.slx_offX+dx;
+-		BitBltDefs.BITBLT[pBLT]; --left
++		AltoBlt.BITBLT[pBLT]; --left
+ 		pBLT.slx_offX;pBLT.dlx_offX+dx;
+-		BitBltDefs.BITBLT[pBLT]; --right
++		AltoBlt.BITBLT[pBLT]; --right
+ 		pBLT.dw _ maxWidth;pBLT.dlx _ offX;
+ 		pBLT.dh _ maxHeight-dy;pBLT.sty _ offY+dy;
+-		BitBltDefs.BITBLT[pBLT]; --above
++		AltoBlt.BITBLT[pBLT]; --above
+ 		pBLT.sty _ offY;pBLT.dty _ offY+dy;
+-		BitBltDefs.BITBLT[pBLT]; --below
++		AltoBlt.BITBLT[pBLT]; --below
+ 		pBLT.dty_offY;pBLT.dh _ maxHeight;
+ 		pBLT.function _ b.function; 
+-		BitBltDefs.BITBLT[pBLT]; --true colors
++		AltoBlt.BITBLT[pBLT]; --true colors
+ 		END;
+@@ -391,3 +392,3 @@
+ 	ENDCASE =>
+-		BitBltDefs.BITBLT[pBLT];
++		AltoBlt.BITBLT[pBLT];
+ 	pBLT.function _ replace;
+@@ -401,3 +402,3 @@
+ 	pBLT.dh _ maxHeight;pBLT.dw _ maxWidth;
+-	BitBltDefs.BITBLT[pBLT];
++	AltoBlt.BITBLT[pBLT];
+ 	IF magicBitmap # NIL THEN Free[magicBitmap];

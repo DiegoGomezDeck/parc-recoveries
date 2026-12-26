@@ -1,0 +1,19 @@
+--- a/Straw.config
++++ b/Straw.config
+@@ -5,7 +5,13 @@
+ Straw: CONFIGURATION 
+-IMPORTS DirectoryDefs, DiskDefs, FrameDefs, IODefs, MiscDefs, ProcessDefs,
++IMPORTS DirectoryDefs, DiskDefs, FrameDefs, ImageDefs, InlineDefs, IODefs, MiscDefs, ProcessDefs,
+ 	SegmentDefs, SystemDefs, StreamDefs, String, StringDefs, TimeDefs 
+ CONTROL Straw0 = {
+-Graphics;
+-PressIO;
++AltoBltImpl;
++BitmapFns;
++BoxFns;
++TextFns;
++Disco;
++PressOut;
++PressObjects;
++FontWidth;
+ HalftoneImpl; -- DKW: Instead of Halftone

@@ -1,0 +1,9 @@
+--- a/Straw0.mesa
++++ b/Straw0.mesa
+@@ -77,4 +77,4 @@
+ --mem defs
+-TotalPagesForXMem: CARDINAL = 400;
+-nXMemBlocks: CARDINAL = 4;
++TotalPagesForXMem: CARDINAL = 200;
++nXMemBlocks: CARDINAL = 2;
+ PagesPerXMemBlock: CARDINAL = TotalPagesForXMem/nXMemBlocks;

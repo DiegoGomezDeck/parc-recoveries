@@ -1,0 +1,9 @@
+--- a/Straw1.mesa
++++ b/Straw1.mesa
+@@ -261,4 +261,4 @@
+ 
+-dispX _ PressDefs.MulDiv[pdd.micaWidth,bitsPerInch,micasPerInch];
+-dispY _ PressDefs.MulDiv[pdd.micaHeight,bitsPerInch,micasPerInch];
++dispX _ MAX[1,PressDefs.MulDiv[pdd.micaWidth,bitsPerInch,micasPerInch]];
++dispY _ MAX[1,PressDefs.MulDiv[pdd.micaHeight,bitsPerInch,micasPerInch]];
+ GraphicsDefs.CreateBox[@do.Box,dispX,dispY];

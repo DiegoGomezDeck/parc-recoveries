@@ -1,0 +1,60 @@
+DIRECTORY
+  AltoBlt USING [],
+  BitBltDefs USING [AlignedBBTable, BBptr, BBTable, BBTableSpace, BITBLT],
+  InlineDefs USING [HighHalf, LowHalf];
+
+AltoBltImpl: PROGRAM IMPORTS BitBltDefs, InlineDefs EXPORTS AltoBlt =
+  BEGIN OPEN BitBltDefs;
+
+  RowWords: CARDINAL = 80;
+  RowTooWide: ERROR = CODE;
+
+  BITBLT: PUBLIC PROCEDURE [table: POINTER TO BBTable] =
+    BEGIN
+    space: BBTableSpace;
+    alto: BBptr _ AlignedBBTable[@space];
+    sourceBank, destBank: CARDINAL _ 0;
+    alto^ _ table^;
+    IF table.ptrs = long THEN
+      BEGIN
+      alto.ptrs _ short;
+      destBank _ InlineDefs.HighHalf[table.dlbca];
+      alto.dbca _ InlineDefs.LowHalf[table.dlbca];
+      IF table.sourcetype # gray THEN
+        BEGIN
+        sourceBank _ InlineDefs.HighHalf[table.slbca];
+        alto.sbca _ InlineDefs.LowHalf[table.slbca];
+        END;
+      IF sourceBank # 0 AND destBank # 0 AND sourceBank # destBank THEN
+        BEGIN BetweenBanks[alto, sourceBank, destBank]; RETURN; END;
+      alto.sourcealt _ sourceBank # 0;
+      alto.destalt _ destBank # 0;
+      alto.unused _ IF sourceBank # 0 THEN sourceBank ELSE destBank;
+      END;
+    BitBltDefs.BITBLT[alto];
+    END;
+
+  BetweenBanks: PROCEDURE [table: BBptr, sourceBank, destBank: CARDINAL] =
+    BEGIN
+    row: ARRAY [0..RowWords) OF CARDINAL;
+    inSpace, outSpace: BBTableSpace;
+    in: BBptr _ AlignedBBTable[@inSpace];
+    out: BBptr _ AlignedBBTable[@outSpace];
+    i: CARDINAL;
+    IF table.dw > RowWords*16 THEN ERROR RowTooWide;
+    in^ _ table^;
+    in.sourcealt _ TRUE; in.destalt _ FALSE; in.unused _ sourceBank;
+    in.sourcetype _ block; in.function _ replace;
+    in.dbca _ @row; in.dbmr _ RowWords; in.dlx _ 0; in.dty _ 0; in.dh _ 1;
+    out^ _ table^;
+    out.sourcealt _ FALSE; out.destalt _ TRUE; out.unused _ destBank;
+    out.sbca _ @row; out.sbmr _ RowWords; out.slx _ 0; out.sty _ 0; out.dh _ 1;
+    FOR i IN [0..table.dh) DO
+      in.sty _ table.sty + i;
+      out.dty _ table.dty + i;
+      BitBltDefs.BITBLT[in];
+      BitBltDefs.BITBLT[out];
+      ENDLOOP;
+    END;
+
+  END.

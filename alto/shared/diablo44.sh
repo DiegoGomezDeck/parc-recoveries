@@ -62,6 +62,46 @@ insert_file() {
   "$WORK/par-diablo44" -1 "$pack" -i "$file" "$name" -rw >> "$WORK/par.log"
 }
 
+insert() {
+  insert_file "$WORK/pack" "$1" "$(basename "$1")."
+}
+
+insert_listed() {
+  local name
+  while read -r name; do
+    insert "$WORK/$name"
+  done < "$1"
+}
+
+insert_text() {
+  local name="$(basename "$1")"
+  tr '\n' '\r' < "$1" > "$WORK/$name"
+  insert "$WORK/$name"
+}
+
+insert_mesa_files() {
+  extract_from_mesa_disk $(cat "$1")
+  insert_listed "$1"
+}
+
+patch_source() {
+  local source="$1" patch="$2"
+  if [ -e "$patch" ]; then
+    tr '\r' '\n' < "$source" > "$WORK/original"
+    patch -s -o "$WORK/patched" "$WORK/original" "$patch"
+    tr '\n' '\r' < "$WORK/patched" > "$source"
+  fi
+}
+
+insert_sources() {
+  local list="$1" patches="$2" url name sha256
+  while read -r url name sha256; do
+    download "$url" "$WORK/$name" "$sha256"
+    patch_source "$WORK/$name" "$patches/$name.patch"
+    insert "$WORK/$name"
+  done < "$list"
+}
+
 extract_from_mesa_disk() {
   local name
   download "$MESA_COPYDISK_URL" "$WORK/mesa-prog" "$MESA_COPYDISK_SHA256"

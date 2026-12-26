@@ -1,0 +1,7 @@
+DIRECTORY
+  BitBltDefs USING [BBTable];
+
+AltoBlt: DEFINITIONS =
+  BEGIN
+  BITBLT: PROCEDURE [table: POINTER TO BitBltDefs.BBTable];
+  END.

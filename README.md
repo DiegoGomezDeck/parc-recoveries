@@ -32,6 +32,7 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/ledger/README.md"><img src="alto/ledger/images/thumbnail.png" width="160" alt="Ledger"></a> | Xerox Alto I and II | [Ledger](alto/ledger/README.md) | 1981 | The account book of a home, from a list of its checks |
 | <a href="alto/messenger/README.md"><img src="alto/messenger/images/thumbnail.png" width="160" alt="Messenger"></a> | Xerox Alto I and II | [Messenger](alto/messenger/README.md) | 1981 | A message that wakes the Alto of the person you call; needs the Gateway |
 | <a href="alto/tex/README.md"><img src="alto/tex/images/thumbnail.png" width="160" alt="TeX"></a> | Xerox Alto II with 3K of control RAM | [TeX](alto/tex/README.md) | 1980 | Knuth's TeX, in Mesa: a partial backport to the Alto, with formulas in Computer Modern |
+| <a href="alto/straw/README.md"><img src="alto/straw/images/thumbnail.png" width="160" alt="Straw"></a> | Xerox Alto II with 3K of control RAM | [Straw](alto/straw/README.md) | 1980 | Photographs on the page: size, crop, turn and change the grays, years before Photoshop |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 

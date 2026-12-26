@@ -1,0 +1,85 @@
+-- LongFSP.mesa  Storage in the extended memory of an Alto.
+-- Replaces the Dolphin/Dorado version of October 27, 1980: Alto Mesa
+-- does not support references through LONG POINTERs, so the list of
+-- blocks lives in the MDS heap.
+
+DIRECTORY
+  AltoDefs USING [PageSize],
+  SegmentDefs USING [DataSegmentHandle, DefaultXMBase, LongDataSegmentAddress, NewDataSegment],
+  SystemDefs USING [AllocateHeapNode, FreeHeapNode],
+  XMAllocDefs USING [];
+
+LongFSP: PROGRAM
+  IMPORTS SegmentDefs, SystemDefs
+  EXPORTS XMAllocDefs =
+
+  BEGIN
+
+  Block: TYPE = RECORD [
+    next: POINTER TO Block, base: LONG POINTER, size: CARDINAL, free: BOOLEAN];
+
+  ExpansionPages: CARDINAL = 16;
+  blocks: POINTER TO Block _ NIL;
+  UnknownBlock: ERROR = CODE;
+
+  AddToXMZone: PUBLIC PROCEDURE [lp: LONG POINTER, nwords: CARDINAL] =
+    BEGIN
+    b: POINTER TO Block _ SystemDefs.AllocateHeapNode[SIZE[Block]];
+    b^ _ [next: blocks, base: lp, size: nwords, free: TRUE];
+    blocks _ b;
+    END;
+
+  Allocate: PUBLIC PROCEDURE [nwords: CARDINAL] RETURNS [LONG POINTER] =
+    BEGIN
+    b, rest: POINTER TO Block;
+    nwords _ MAX[nwords, 1];
+    DO
+      FOR b _ blocks, b.next UNTIL b = NIL DO
+        IF b.free AND b.size >= nwords THEN
+          BEGIN
+          IF b.size > nwords THEN
+            BEGIN
+            rest _ SystemDefs.AllocateHeapNode[SIZE[Block]];
+            rest^ _ [next: b.next, base: b.base + nwords, size: b.size - nwords, free: TRUE];
+            b.next _ rest;
+            b.size _ nwords;
+            END;
+          b.free _ FALSE;
+          RETURN[b.base];
+          END;
+        ENDLOOP;
+      Expand[MAX[ExpansionPages, (nwords + AltoDefs.PageSize - 1)/AltoDefs.PageSize]];
+      ENDLOOP;
+    END;
+
+  Free: PUBLIC PROCEDURE [p: LONG POINTER] =
+    BEGIN
+    b, previous: POINTER TO Block;
+    IF p = NIL THEN RETURN;
+    previous _ NIL;
+    FOR b _ blocks, b.next UNTIL b = NIL DO
+      IF b.base = p AND ~b.free THEN EXIT;
+      previous _ b;
+      REPEAT FINISHED => ERROR UnknownBlock;
+      ENDLOOP;
+    b.free _ TRUE;
+    Coalesce[b];
+    IF previous # NIL AND previous.free THEN Coalesce[previous];
+    END;
+
+  Coalesce: PROCEDURE [b: POINTER TO Block] =
+    BEGIN
+    n: POINTER TO Block _ b.next;
+    IF n = NIL OR ~n.free OR b.base + b.size # n.base THEN RETURN;
+    b.size _ b.size + n.size;
+    b.next _ n.next;
+    SystemDefs.FreeHeapNode[n];
+    END;
+
+  Expand: PROCEDURE [pages: CARDINAL] =
+    BEGIN OPEN SegmentDefs;
+    seg: DataSegmentHandle _ NewDataSegment[DefaultXMBase, pages];
+    AddToXMZone[LongDataSegmentAddress[seg], pages*AltoDefs.PageSize];
+    END;
+
+  END.

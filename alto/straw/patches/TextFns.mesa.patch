@@ -1,0 +1,46 @@
+--- a/TextFns.mesa
++++ b/TextFns.mesa
+@@ -5,2 +5,3 @@
+ DIRECTORY
++	AltoBlt: FROM "AltoBlt",
+ 	AltoFileDefs: FROM "AltoFileDefs",
+@@ -15,3 +16,3 @@
+ TextFns: PROGRAM
+-IMPORTS BitBltDefs, GraphicsDefs, InlineDefs,
++IMPORTS AltoBlt, GraphicsDefs, InlineDefs,
+ 	StreamDefs, StringDefs, SegmentDefs, SystemDefs
+@@ -118,3 +119,3 @@
+ 			END;
+-		BitBltDefs.BITBLT[textBLT];
++		AltoBlt.BITBLT[textBLT];
+ 		IF mode = GraphicsDefs.bold THEN
+@@ -123,3 +124,3 @@
+ 			textBLT.dw _ MIN[textBLT.dw,MAX[0,INTEGER[b.nBits-nextX]]];
+-			BitBltDefs.BITBLT[textBLT];
++			AltoBlt.BITBLT[textBLT];
+ 		 	END;
+@@ -163,3 +164,3 @@
+ 					END;
+-				BitBltDefs.BITBLT[textBLT];
++				AltoBlt.BITBLT[textBLT];
+ 				IF mode = GraphicsDefs.bold+GraphicsDefs.italic THEN
+@@ -168,3 +169,3 @@
+ 					textBLT.dw _ MIN[textBLT.dw,MAX[0,INTEGER[b.nBits-textBLT.dlx]]];
+-					BitBltDefs.BITBLT[textBLT];
++					AltoBlt.BITBLT[textBLT];
+ 					END;
+@@ -328,3 +329,3 @@
+ sf.bitmap _ InlineDefs.LowHalf[BLT.dlbca];
+-BLT.sourcetype_gray;BitBltDefs.BITBLT[BLT]; --erase area
++BLT.sourcetype_gray;AltoBlt.BITBLT[BLT]; --erase area
+ BLT.sourcetype _ block;
+@@ -345,3 +346,3 @@
+ 		BLT.dw _ 16;
+-		BitBltDefs.BITBLT[BLT];
++		AltoBlt.BITBLT[BLT];
+ 		srbase _ @ALData.Pointers[XHData.XW/2];
+@@ -355,3 +356,3 @@
+ 	BLT.dw _ XHData.XW/2;
+-	BitBltDefs.BITBLT[BLT];
++	AltoBlt.BITBLT[BLT];
+ 

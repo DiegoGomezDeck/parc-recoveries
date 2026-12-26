@@ -1,0 +1,101 @@
+--- a/BitmapFns.mesa
++++ b/BitmapFns.mesa
+@@ -5,2 +5,3 @@
+ DIRECTORY
++	AltoBlt,
+ 	BitBltDefs,
+@@ -13,3 +14,3 @@
+ BitmapFns: PROGRAM
+-IMPORTS BitBltDefs, InlineDefs, SegmentDefs, SystemDefs
++IMPORTS AltoBlt, InlineDefs, SegmentDefs, SystemDefs
+ EXPORTS GraphicsDefs =
+@@ -438,3 +439,3 @@
+ SetPointBLT.dty _ y;
+-BitBltDefs.BITBLT[SetPointBLT];
++AltoBlt.BITBLT[SetPointBLT];
+ END;
+@@ -478,3 +479,3 @@
+ SetPointBLT.dlx _ InlineDefs.BITSHIFT[x2,logBitsPerPixel];SetPointBLT.dty _ y2;
+-IF INTEGER[x2] IN [0..xMax) AND INTEGER[y2] IN [0..yMax) THEN BitBltDefs.BITBLT[SetPointBLT];
++IF INTEGER[x2] IN [0..xMax) AND INTEGER[y2] IN [0..yMax) THEN AltoBlt.BITBLT[SetPointBLT];
+ 
+@@ -489,3 +490,3 @@
+ 			SetPointBLT.dty _ y2;
+-			BitBltDefs.BITBLT[SetPointBLT];
++			AltoBlt.BITBLT[SetPointBLT];
+ 			END;
+@@ -499,3 +500,3 @@
+ 			SetPointBLT.dty _ y2;
+-			BitBltDefs.BITBLT[SetPointBLT];
++			AltoBlt.BITBLT[SetPointBLT];
+ 			END;
+@@ -504,3 +505,3 @@
+ SetPointBLT.dlx _ InlineDefs.BITSHIFT[x2,logBitsPerPixel];SetPointBLT.dty _ y2;
+-IF INTEGER[x2] IN [0..xMax) AND INTEGER[y2] IN [0..yMax) THEN BitBltDefs.BITBLT[SetPointBLT];
++IF INTEGER[x2] IN [0..xMax) AND INTEGER[y2] IN [0..yMax) THEN AltoBlt.BITBLT[SetPointBLT];
+ 
+@@ -540,3 +541,3 @@
+ BLT.gray0 _ BLT.gray1 _ BLT.gray2 _ BLT.gray3 _ 177777B;
+-BitBltDefs.BITBLT[BLT];
++AltoBlt.BITBLT[BLT];
+ BLT.gray0 _ Gray0;BLT.gray1 _ Gray1;
+@@ -577,3 +578,3 @@
+ BLT.sty _ 0; --DORADO looks here
+-BitBltDefs.BITBLT[BLT];
++AltoBlt.BITBLT[BLT];
+ END;
+@@ -615,3 +616,3 @@
+ BLT.sty _ y1;
+-BitBltDefs.BITBLT[BLT];
++AltoBlt.BITBLT[BLT];
+ END;
+@@ -660,3 +661,3 @@
+ BLT.sty _ sy;
+-BitBltDefs.BITBLT[BLT];
++AltoBlt.BITBLT[BLT];
+ END;
+@@ -706,3 +707,3 @@
+ BLT.sty _ sy;
+-BitBltDefs.BITBLT[BLT];
++AltoBlt.BITBLT[BLT];
+ 
+@@ -711,3 +712,3 @@
+ BLT.function _ paint;
+-BitBltDefs.BITBLT[BLT];
++AltoBlt.BITBLT[BLT];
+ END;
+@@ -739,3 +740,3 @@
+ 	BLT.sourcetype _ type;
+-	BitBltDefs.BITBLT[BLT];
++	AltoBlt.BITBLT[BLT];
+ 	SystemDefs.FreeSegment[dest.bits];
+@@ -811,3 +812,3 @@
+ 	BLT.dty _ y1;
+-	BitBltDefs.BITBLT[BLT];
++	AltoBlt.BITBLT[BLT];
+ 	RETURN;
+@@ -848,3 +849,3 @@
+ 	BLT.dlx _ x;
+-	BitBltDefs.BITBLT[BLT];
++	AltoBlt.BITBLT[BLT];
+ 	count _ count+srcWidth;
+@@ -856,3 +857,3 @@
+ 		BLT.function_paint;
+-		BitBltDefs.BITBLT[BLT];
++		AltoBlt.BITBLT[BLT];
+ 	ENDLOOP;
+@@ -877,3 +878,3 @@
+ 		BLT.dty _ y;
+-		BitBltDefs.BITBLT[BLT];
++		AltoBlt.BITBLT[BLT];
+ 		count _ count + srcHeight;
+@@ -891,3 +892,3 @@
+ 		BLT.dty _ y;
+-		BitBltDefs.BITBLT[BLT];
++		AltoBlt.BITBLT[BLT];
+ 		count _ count + srcHeight;
+@@ -898,3 +899,3 @@
+ 			BLT.function_paint;
+-			BitBltDefs.BITBLT[BLT];
++			AltoBlt.BITBLT[BLT];
+ 		ENDLOOP;

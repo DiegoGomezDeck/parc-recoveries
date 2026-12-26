@@ -1,0 +1,28 @@
+DIRECTORY
+  InlineDefs USING [BITAND, BITOR, BITSHIFT, LongNumber],
+  RealConvert USING [];
+
+RealConvertImpl: PROGRAM IMPORTS InlineDefs EXPORTS RealConvert =
+  BEGIN OPEN InlineDefs;
+
+  BcplToIeee: PUBLIC PROCEDURE [a: LONG UNSPECIFIED] RETURNS [b: REAL] =
+    BEGIN
+    in, frac: LongNumber;
+    sign: CARDINAL;
+    exp: INTEGER;
+    in.lowbits _ LOOPHOLE[a, LongNumber].highbits;
+    in.highbits _ LOOPHOLE[a, LongNumber].lowbits;
+    sign _ BITAND[in.highbits, 100000B];
+    IF sign # 0 THEN in _ LOOPHOLE[-LOOPHOLE[in, LONG INTEGER]];
+    exp _ BITAND[BITSHIFT[in.highbits, -7], 377B];
+    frac _ in;
+    frac.highbits _ BITAND[frac.highbits, 177B];
+    IF frac.lc = 0 THEN RETURN[LOOPHOLE[LONG[0]]];
+    WHILE BITAND[frac.highbits, 200B] = 0 DO
+      exp _ exp - 1; frac.lc _ frac.lc * 2; ENDLOOP;
+    exp _ exp - 1;
+    frac.highbits _ BITOR[sign, BITOR[BITSHIFT[LOOPHOLE[exp, CARDINAL], 7], BITAND[frac.highbits, 177B]]];
+    RETURN[LOOPHOLE[frac, REAL]];
+    END;
+
+  END.

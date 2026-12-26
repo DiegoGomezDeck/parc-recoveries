@@ -1,0 +1,4 @@
+RealConvert: DEFINITIONS =
+  BEGIN
+  BcplToIeee: PROCEDURE [a: LONG UNSPECIFIED] RETURNS [b: REAL];
+  END.
