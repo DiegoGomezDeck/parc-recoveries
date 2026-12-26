@@ -3,7 +3,7 @@
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 **This is the code of Pygmalion, copied from paper. It is not a program that runs, not yet.** The disk was lost, and what survives is the listing printed in a thesis: 17 pages of Smalltalk-72. We typed them in, and here they are, in [`pygmalion.txt`](pygmalion.txt).
-The Smalltalk-72 of an Alto reads all of it, in six parts. Nobody has made it work again.
+The Smalltalk-72 of an Alto reads all of it, and it fits in the memory, if you give up part of the screen. Nobody has made it work again.
 
 Pygmalion is by David Canfield Smith, from his thesis at Stanford. His advisers were Alan Kay, of PARC, and Kenneth Colby, of Stanford.
 
@@ -53,17 +53,16 @@ The signs: `☞` the hand, which quotes the next word; `◁` the eye, which look
 
 ## What it lacks to run
 
-**Memory.** Smalltalk-72 leaves about 6,600 words free, and the definitions want about 14,000. If you load them all at once, it stops near the middle. We do not know how it fitted: Smith's Smalltalk was older than the one that survives, and `initall` deletes the functions of the start when it ends.
-The listing has a hint: `plot` is not in memory, and comes from a file the first time you use it.
+**Room on the screen.** The 89 definitions want about 14,000 words, and Smalltalk-72 starts with 6,600 free. But it has its own way out: `expand 200` takes 200 lines from the screen and gives their memory to the programs. On our disk that is not enough, because its Smalltalk keeps some memory for animations and sets a limit there. We remove the limit first, with one number in address 109.
+All the definitions then fit at once, but Pygmalion draws on 680 lines, and there are 368. Its windows would have to move.
 
-| File | Definitions | Words |
+| Lines of screen | Words free | Free with the 89 definitions |
 |---|---|---|
-| `pygmalion1.st` | 14, `icon` to `delete` | 3136 |
-| `pygmalion2.st` | 19, `disk` to `neg` | 1752 |
-| `pygmalion3.st` | 17, `opcode` to `table` | 2032 |
-| `pygmalion4.st` | 15, `text` to `opdisk` | 2234 |
-| `pygmalion5.st` | 12, `opdisplay` to `oprepeat` | 1448 |
-| `pygmalion6.st` | 12, `opshape` to `initworld` | 3450 |
+| 568, as it starts | 6648 | they do not fit |
+| 368, after `expand 200` | 16998 | 3370 |
+| 248, after `expand 320` | 20838 | 7210 |
+
+We do not know how it fitted for Smith. His Smalltalk was older, `initall` deletes the functions of the start when it ends, and `plot` comes from a file the first time you use it.
 
 **Names that the listing uses and does not have.** The file `xplot`; `trace`, `opdone` and `opreturn`, which the menu offers; and the plain drawing functions `penup`, `pendn`, `go`, `goto`, `up`, `right`, `black` and `white`. In the icon "remembered", three buttons only have `'...'`, so that part was not written.
 
@@ -80,7 +79,7 @@ The script makes a disk with Smalltalk-72 and the six files. You need `bash`, `c
 It writes `pygmalion.dsk`, a Diablo 31 pack, and checks that it has the sha256 it had for us. Smalltalk comes from the disk `animation.dsk` of ContrAlto 2. One of its files, `asmall.sv`, has a damaged description that stops our tool, so the script copies the 17 files of `smalltalk-files` to a new pack.
 `split-listing` puts in the characters that the Alto used in 1975, and joins the lines cut by `**`. It leaves out the change of the first lines and the call of the last one, which starts the program.
 
-We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I; we used its core with a small program of ours in place of its windows. Smalltalk-72 and the six parts also load on our own emulator, Interim.
+We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto I; we used its core with a small program of ours in place of its windows. Smalltalk-72 and the six parts also load on our own emulator, Interim, one at a time; we have not tried `expand` there.
 
 Load `pygmalion.dsk` in drive 0. Give the date as `12/18 1200` and type `smalltalk`. At the `->`, type
 
@@ -90,25 +89,32 @@ filin ALLDEFS
 
 and Return. The screen goes white for about two minutes. Type `junta` and Return, even if you do not see it, and wait for `Welcome to SMALLTALK [May 5]`.
 
-From here on the Down arrow runs a line; Return only starts another. The window is at the bottom, and most of it is below the screen: the first line opens a better one. The second keeps the screen on while it reads. For `←` press the Left arrow, and for `☞`, Shift and the quote.
+From here on the Down arrow runs a line; Return only starts another. The window is at the bottom, and most of it is below the screen, so you type the first lines without seeing them well. For `←` press the Left arrow, and for `☞`, Shift and the quote.
 
 ```
-☞disp ← dispframe 16 480 8 490 string 2000
 to dsoff ()
+mem 109 ← 0 - 512
+expand 200
+☞disp ← dispframe 16 480 8 330 string 800
+```
+
+The first line keeps the screen on while it reads. The second removes the limit, and with it the animations. The third gives the memory of 200 lines to Smalltalk. The last opens a better window. Then read the six files, one after another; each takes from one to three minutes:
+
+```
 filin 'pygmalion1.st'
 ```
 
-<img src="images/loaded.png" width="48%" alt="The Alto's screen: the names of fourteen definitions, from icon to delete, and the number 2510">
+<img src="images/loaded.png" width="48%" alt="The Alto's screen: the names of the last twelve definitions, from opshape to initworld, and the number 3370">
 
-The first part, read, and the words that are left.
+The last part, read after the other five, and the words that are left.
 
-It writes the name of each definition that it reads, 89 in the six parts. A part takes from one to three minutes. When the prompt is back,
+It writes the name of each definition that it reads. When the prompt is back,
 
 ```
 show blink
 ```
 
-writes a definition again, as Smalltalk keeps it. `(mem 63) - mem 62` says how many words are free. For another part, start again: two of them can fill the memory.
+writes a definition again, as Smalltalk keeps it. `(mem 63) - mem 62` says how many words are free.
 
 ## To read
 
