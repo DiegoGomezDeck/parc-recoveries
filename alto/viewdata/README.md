@@ -32,7 +32,7 @@ and then 100 rows of 30 numbers. To draw your own table, write it as signed numb
 We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto II with 1K of control RAM; we used its core with a small program of ours in place of its
 windows. Set as an Alto I it draws the first view too. Load `viewdata.dsk` in drive 0. On the mouse of the Alto, RED is the left button, YELLOW the middle one and BLUE the right one.
 
-1. Type `ViewData` and Return. Press Return four times: the name of the file, the header and the two sizes. It takes about two minutes to draw.
+1. Type `ViewData` and Return. Press Return four times: the name of the file, the header and the two sizes. It takes about a minute to draw.
 2. For another view, click YELLOW. Then click RED on three corners, one after another round the table: we chose the left, the bottom and the right.
 3. Last, click RED straight above the first corner: the higher, the taller the peak.
 4. To zoom, click RED. Then click two opposite corners of the part that you want to see.

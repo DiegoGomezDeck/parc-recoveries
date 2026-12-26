@@ -37,8 +37,8 @@ It writes `laurel-jam.dsk`, a Diablo 31 pack, and checks that it has the sha256 
 
 We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto II with 3K of control RAM; we used its core with a small program of ours in place of its windows. With 1K, Laurel starts and JaM does not. Load `laurel-jam.dsk` in drive 0. On the mouse of the Alto, RED is the left button.
 
-1. Type `Laurel` and Return. The first time it takes about four minutes. It says `Login please`, for the mail; you do not need to.
-2. Click RED on `Run`, type `JaM` and Esc. In about two minutes the lower window shows a `*`.
+1. Type `Laurel` and Return. The first time it takes about 45 seconds. It says `Login please`, for the mail; you do not need to.
+2. Click RED on `Run`, type `JaM` and Esc. In about half a minute the lower window shows a `*`.
 3. JaM reads the disk the first time you use a command, and may lose the next letter. Type `1 .pop` and Return, slowly, before the rest.
 4. This version has no command to print a number and end the line. Make one, with a Return inside the second pair of parentheses:
 
@@ -55,7 +55,7 @@ We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alt
    10 fact =
    ```
 
-6. The wave takes some minutes on a real Alto:
+6. The wave takes about half a minute:
 
    ```
    (wave) (.dup .sin 25 .mul 26 .add .cvi (( ) .print) .cvx .rept (*

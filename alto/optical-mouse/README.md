@@ -49,12 +49,12 @@ It writes `optical-mouse.dsk`, a Diablo 31 pack with the drawing, Icarus and SIF
 We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), as an Alto II; we used its core with a small program of ours in place of its windows. Load `optical-mouse.dsk` in drive 0.
 RED is the left button of the mouse, and BLUE the right one. In the menu, click a command with RED and press Esc.
 
-1. Type `icarus2` and Return, and Return again to its question. Wait about a minute for the two windows.
-2. `Get Drawing`, Esc, `NewMouseRev3` and Return. It takes about four minutes. The chip appears in the upper window as an empty frame.
+1. Type `icarus2` and Return, and Return again to its question. The two windows appear in a few seconds.
+2. `Get Drawing`, Esc, `NewMouseRev3` and Return. It takes about half a minute. The chip appears in the upper window as an empty frame.
 3. Click `Top`, in the row between the windows, type `3` and Esc: now nearly all of the frame fits. In the same way, put `VisMag` at `5` and `Bot` at `8`.
 4. Hold Space and click with BLUE inside the frame of the chip, a quarter of the way from its left side and halfway down. The small frame of the lower window moves there.
-5. `Symbols`, Esc. The menu changes. `Visible`, Esc, and Esc again, for all the parts of the chip. Then `Outlines off` and Esc, only one. In about four minutes the lower window shows the 16 sensors.
-6. For the whole chip, hold Space, click with BLUE in the middle of the frame, wait until it stops drawing, and put `Bot` at `5`. A real Alto needs about 40 minutes to draw it. An emulator without a speed limit needs much less.
+5. `Symbols`, Esc. The menu changes. `Visible`, Esc, and Esc again, for all the parts of the chip. Then `Outlines off` and Esc, only one. In about 40 seconds the lower window shows the 16 sensors.
+6. For the whole chip, hold Space, click with BLUE in the middle of the frame, wait until it stops drawing, and put `Bot` at `5`. An Alto needs about six minutes to draw it. An emulator without a speed limit needs much less.
 
 Do not press Esc more times than these: with nothing else to confirm, it deletes the chip from the screen. One more Esc brings it back. The file does not change unless you use `Save Drawing`.
 
@@ -63,7 +63,7 @@ Do not press Esc more times than these: with nothing else to confirm, it deletes
 SIF needs an Alto II with 3K of control RAM. With 1K it stops after the name of the file.
 
 1. Type `sif` and Return. Answer `NewMouseRev3`, Return alone for the name of the new file, `1`, and `250/3`, which is 2.5 microns, each with Return.
-2. It works for about 10 minutes without a word, and goes back to the Executive.
+2. It works for about two minutes without a word, and goes back to the Executive.
 3. Close the emulator, so that it writes the pack, and run this beside it:
 
 ```sh
