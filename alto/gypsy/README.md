@@ -1,5 +1,7 @@
 # Running Gypsy (1975) again
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Gypsy is the editor that Larry Tesler and Timothy Mott wrote at Xerox PARC in 1975 for the editors of Ginn, a publisher of textbooks.
 It had cut, copy and paste, text selected by dragging the mouse, and no modes: a key always typed its letter.
 

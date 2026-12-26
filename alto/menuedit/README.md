@@ -1,5 +1,7 @@
 # MenuEdit, an interface drawn with the mouse (1978)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 "One generally opts for the dialog method because the graphical method of using menus is so cumbersome to implement", wrote Keith Knox in 1978. His answer was MenuEdit: you draw the menu of your program
 on the screen, with the mouse, and it writes the code that shows it. His [manual](https://xeroxalto.computerhistory.org/_cd8_/altodocs/.menu.press!2.pdf), of July 5, calls it "only a first cut". Ten years later, Interface Builder of NeXT made that way of working known.
 

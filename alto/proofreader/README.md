@@ -1,5 +1,7 @@
 # ProofReader, a spelling checker (1976)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 ProofReader reads a text and lists the words that are not in its dictionary, of about 35,000 English words. Its
 [manual](https://xeroxalto.computerhistory.org/_cd8_/altodocs/.proofreader.tty!2.html), of September 10, 1975, is a pleasure to read: "L'Academie Parc reserves the right
 to control the content of the main dictionary".

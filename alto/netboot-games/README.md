@@ -1,5 +1,7 @@
 # Games that came over the network
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Nine programs that an Alto loaded from a boot server, by number: 1012 was Iran Wars, 1015 Galaxians, 1016 Astro-roids. They are public in the
 collection of bitsavers, but with no server and no pack there was no way to start them. This recipe puts them on a Diablo 44 pack. Iran Wars is not in the
 museum's archive of the Alto.

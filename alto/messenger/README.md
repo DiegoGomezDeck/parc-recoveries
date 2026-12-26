@@ -1,5 +1,7 @@
 # Messenger, which wakes the Alto of the person you call (1981)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 At PARC, an Alto that nobody used was not turned off: it was left testing its memory, with DMT, while a small rabbit jumped about on a black screen. It listened to the network all the same. Messenger sends a few lines to a person,
 and not to a mailbox. If the other Alto is asleep, it wakes it up and leaves the message going by on the screen, again and again, until somebody comes.
 

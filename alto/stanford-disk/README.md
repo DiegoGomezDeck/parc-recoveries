@@ -1,5 +1,7 @@
 # Repairing the disk of Stanford (1981)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 A disk pack of the Computer Science Department of Stanford, which had Altos given by Xerox. It is very probably the disk of the photos in
 "The Xerox Alto Computer", the article by Thomas A. Wadlow in BYTE of September 1981, or a sibling of it: its Neptune shows the same heading,
 `Stanford / CSD`, and the file names that can be read in the photo are all on it.

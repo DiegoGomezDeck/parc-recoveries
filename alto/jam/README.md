@@ -1,5 +1,7 @@
 # JaM, before PostScript (1981)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 JaM is a small language that keeps everything on a stack and draws. John Warnock and Martin Newell made it at Xerox PARC. The Computer History Museum
 [calls it "the predecessor to PostScript"](https://computerhistory.org/blog/postscript-a-digital-printing-press/): Warnock left in 1982 to found Adobe with Charles Geschke.
 If you know PostScript you can already read it: `.moveto`, `.translate`, `.rotate`, `.dup`, `.exch`, `.def`.

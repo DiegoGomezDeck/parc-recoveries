@@ -1,5 +1,7 @@
 # UGH, an outline editor in the style of NLS (1976)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Bill Duvall was a programmer in the laboratory of Douglas Engelbart, which made NLS, and one of
 [the first two users of the ARPANET](https://computerhistory.org/blog/net-50-did-engelbart-s-mother-of-all-demos-launch-the-connected-world/), in 1969. He went to Xerox PARC, as several of them did, and there he wrote UGH.
 Its [manual](https://xeroxparcarchive.computerhistory.org/_cd8_/altodocs/UGHDOC.TTY!2), of January 12, 1976, does not

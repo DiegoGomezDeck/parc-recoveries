@@ -1,5 +1,7 @@
 # ALE, plans of a house (1980)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 ALE draws lines and labels to scale, in feet and inches, and prints them at so many sixteenths of an inch per foot. It came with a drawing, `Details.ale`, which
 is the plan of a kitchen, with its walls, counters and a laundry shed. The archive names Sweet as the author of the program, in the fall of 1980, and of the drawing, in 1982.
 

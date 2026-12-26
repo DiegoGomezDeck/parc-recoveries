@@ -1,5 +1,7 @@
 # Crumple, small and secret files (1977)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Crumple writes a file again with fewer bits, and can lock it with a key of nine characters. If the key is wrong, it answers:
 
 > MY GOD!  YOU CAN'T BELIEVE HOW SORRY I AM

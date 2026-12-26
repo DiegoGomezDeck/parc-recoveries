@@ -1,5 +1,7 @@
 # Mesa 5 (1979)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Mesa was the language of PARC for large programs, with modules, strong types and processes. This is the disk of a programmer of Alto/Mesa 5.0, of
 November 1979: compiler, binder, debugger, Bravo 7.5 and Neptune, on two Diablo 44 packs.
 

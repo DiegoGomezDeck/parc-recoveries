@@ -1,5 +1,7 @@
 # Cholla, the program of a chip factory (1984)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Cholla helped to run the silicon wafer line of the Integrated Circuit Laboratory of Xerox PARC. Each lot of wafers had its list of steps, and each step had its instructions and a form
 for the measurements. It is an enhanced version of Laurel 6, the mail program: the bulletin board, the list of steps and the instructions are all mail files, and the workstations
 kept each other up to date by mail. Richard Barth and Douglas Brotz signed its [manual](https://xeroxparcarchive.computerhistory.org/cherry/cholla/doc/ChollaInterface.bravo!1), a draft of June 8, 1981.

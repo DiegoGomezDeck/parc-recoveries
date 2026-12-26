@@ -1,5 +1,7 @@
 # BravoX, before Word (1981)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 BravoX is the successor of Bravo, the editor of the Xerox Alto that showed text as it would be printed. Bravo had modes and commands of one letter. BravoX has menus,
 a ruler, and looks for characters and paragraphs. [Charles Simonyi led it](https://en.wikipedia.org/wiki/Bravo_(editor)) at Xerox. He left for Microsoft and,
 with Richard Brodie, made Word. Brodie [came in toward the end of BravoX](https://www.vintagecomputing.com/?p=1165), "a WYSIWYG text editor

@@ -1,5 +1,7 @@
 # BASIC, and a kaleidoscope, inside the mail program (1983)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Laurel, the mail program of Xerox PARC, had a command named `Run`. It ran other programs in the window where you wrote your letters. Around twenty of them survive with Laurel 6.1. One is
 a whole BASIC, with its `FOR`, `GOSUB`, `INPUT` and `SIN`. Another is Kal, a kaleidoscope by Peter Arndt, which looks for new letters while it draws and asks "You have new mail; shall I stop?".
 This recipe builds a disk with Laurel 6.1, of June 4, 1983, and those two programs.

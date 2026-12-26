@@ -1,5 +1,7 @@
 # The Gateway, and the programs that came over the network
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 An Alto could start a program that its disk did not have: a Gateway kept programs for the whole network, and NetExec, the Network Executive, loaded them over
 the cable. This recipe puts back together the disk of a Gateway: Xerox's own program of 21 June 1982, with 43 boot files to give, and the names of the
 machines of its network.

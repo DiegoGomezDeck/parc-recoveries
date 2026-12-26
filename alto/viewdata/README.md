@@ -1,5 +1,7 @@
 # ViewData, surfaces in 3D from a table of numbers (1977)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 ViewData draws a table of numbers as a surface, and lets you look at it from another side: with the mouse you say where three corners of the table go, and how high the numbers rise.
 Its [manual](https://xeroxparcarchive.computerhistory.org/_cd8_/altodocs/VIEWDATA.TTY!2) does not name its author. This recipe builds a disk with the program, of September 22, 1977, and a table to draw.
 

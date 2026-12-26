@@ -1,5 +1,7 @@
 # Ledger, the accounts of a home (1981)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Sweet, of Xerox, worked on Mesa, the language of the Star, and wrote Ledger in it, for the checks of a home. You write a line for each check, in any order, and it makes the account book: the columns, the sums of each month and those of the year.
 
 This recipe builds a disk with Ledger, of March 30, 1981, Mesa 6, Bravo, and three months of accounts of a family. We invented the family and its accounts.

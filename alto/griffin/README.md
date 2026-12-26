@@ -1,5 +1,7 @@
 # Griffin, color illustrations (1981)
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Griffin draws illustrations made of lines, curves, filled areas and text, with the mouse and menus. They were meant to be printed in color, on PARC's
 Puffin and Pimlico printers. The screen of the Alto is black and white, so each color appears there as a pattern. Its guide, by Maureen Stone, is of October 1981, and
 this version of the program is of December.

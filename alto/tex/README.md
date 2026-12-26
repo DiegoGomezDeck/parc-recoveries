@@ -1,5 +1,7 @@
 # TeX of Xerox PARC (1980), a partial backport to the Alto
 
+[More recipes: other software of Xerox PARC, running again](../../README.md)
+
 Donald Knuth wrote the first TeX in 1978, for the machines of Stanford. At Xerox PARC, Doug Wyatt wrote it again in Mesa. The sources are in the archive, `[Cyan]<Tex>MesaTex79Sources`,
 with changes until September 1980, but no compiled copy, and the files with the measures of the fonts are lost. With this recipe you compile TeX on the Alto itself, and it sets pages with formulas.
 
