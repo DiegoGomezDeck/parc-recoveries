@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+# Usage: ./split-listing pygmalion.txt PREFIX FIRST_DEFINITION...
+
+import re
+import sys
+
+CODES_OF_1975 = str.maketrans({'☞': '"', '⇒': '?', '⇑': '!', '◁': '%', '←': '_', '☺': '@', '‽': '#', '\n': '\r'})
+POSSESSIVE    = '\x13'
+DO_IT         = '\x1e'
+
+
+def definitions_of(listing):
+    whole_lines = listing.replace('\n**', '')
+    chunks      = re.split(r'\n+(?=to |\( initall)', whole_lines)
+    return [chunk.strip() for chunk in chunks if chunk.startswith('to ')]
+
+
+def encoded(definition):
+    text = re.sub(r"'s\b", POSSESSIVE, definition).translate(CODES_OF_1975)
+    return (text + DO_IT + '\r\r').encode('ascii')
+
+
+def main(listing_path, prefix, *first_definitions):
+    with open(listing_path, encoding='utf-8') as listing:
+        definitions = definitions_of(listing.read())
+    parts = []
+    for definition in definitions:
+        if definition.split()[1] in first_definitions:
+            parts.append(b'')
+        parts[-1] += encoded(definition)
+    for number, part in enumerate(parts, 1):
+        with open('%s%d.st' % (prefix, number), 'wb') as file:
+            file.write(part)
+
+
+main(*sys.argv[1:])
