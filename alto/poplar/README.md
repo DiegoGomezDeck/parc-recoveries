@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `poplar`. Its disk is the one of this recipe, already compiled, with one small file of ours more, `programs.txt`.
+
 **This recipe builds on another one: [Mesa 5](../mesa-5/README.md).** The compiler and the binder that make Poplar come from its packs.
 
 Poplar is a small language for working with text. You type an expression, and it shows its value. Jim Morris and Eric Schmidt wrote it at Xerox PARC in 1978. In July 1979 Philip Wadler changed it so that it works out a list only as far as somebody
