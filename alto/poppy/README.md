@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demos `poppy` or `network-poppy`. The second one has the documents on a file server.
+
 Poppy shows a document where the terms that are defined somewhere are in boldface. Click one and Poppy jumps to its definition, in the same file or in another.
 `Back` returns. Any reader can add a link. Ronald Rivest signed its document at Xerox PARC on August 9, 1978; the archive names Guibas as the
 author of the last program file, two days later.

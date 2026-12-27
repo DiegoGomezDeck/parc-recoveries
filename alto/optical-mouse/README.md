@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `optical-mouse`.
+
 **This recipe builds on another one: [The disk of Stanford](../stanford-disk/README.md).** Icarus, the program that draws chips, comes from its pack.
 
 In 1980, the mice of PARC had a ball that got dirty. Richard Lyon drew by hand, on an Alto, a chip that sees: 16 light sensors and the logic that follows a pattern of dots, all on one piece of silicon.

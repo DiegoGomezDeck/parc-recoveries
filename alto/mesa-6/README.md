@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `mesa6`.
+
 Alto/Mesa 6.0, of October 1980, with its compiler, binder and debugger, on a Diablo 44 pack that an Alto can read.
 
 <img src="images/triangles.png" width="400" alt="Triangles drawn by a Mesa 6 program">

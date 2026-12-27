@@ -51,7 +51,7 @@ It writes `poplar.dsk44`, a Diablo 44 pack with the sources, and checks that it 
 
 ## Compile it
 
-It needs an Alto II with 3K of control RAM. We ran it on our own emulator, Interim, and on no other one. Load `poplar.dsk44` in drive 0, as a Diablo 44.
+It needs an Alto II with 3K of control RAM. We ran it on our own emulator, [Interim](https://github.com/DiegoGomezDeck/Interim), and on no other one. Load `poplar.dsk44` in drive 0, as a Diablo 44.
 
 1. Type `Install` and Return. Answer `n` to the long dialog, give your name and a name for the disk, and answer `n` to the password. The Alto starts again.
 2. Type `@compile-poplar.cm@` and Return. It takes about 19 minutes on a real Alto, and less on an emulator without a speed limit. The screen is black while it compiles.

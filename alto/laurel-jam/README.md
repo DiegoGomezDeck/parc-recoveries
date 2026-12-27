@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `laurel-jam`. Its disk is a little different, and has a letter with a drawing in JaM.
+
 **This recipe builds on another one: [BASIC and Kal](../laurel-basic/README.md).** It has another version of Laurel, and uses the profile of that recipe. The language is the one of [JaM](../jam/README.md), which draws; this one does not.
 
 JaM is the language of John Warnock and Martin Newell that came before PostScript. Laurel is the mail program of Xerox PARC, and its command `Run` started other programs in the window where you write your letters.

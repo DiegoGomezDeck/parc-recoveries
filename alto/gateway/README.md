@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-netexec`. It has the programs over the network; `time-server` and `network-names` have the time and the names of the machines. The disks of the Gateway are almost the same as the one of this recipe.
+
 An Alto could start a program that its disk did not have: a Gateway kept programs for the whole network, and NetExec, the Network Executive, loaded them over
 the cable. This recipe puts back together the disk of a Gateway: Xerox's own program of 21 June 1982, with 43 boot files to give, and the names of the
 machines of its network.

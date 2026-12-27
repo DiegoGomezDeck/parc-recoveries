@@ -5,6 +5,9 @@ Recipes that bring software of Xerox PARC back to life, on emulators of its mach
 Each recipe downloads original files from the archives that publish them, repairs or assembles what is missing, and says how to run the
 result. Each one also tells what was broken, how we found it, and what we have not checked.
 
+Most of these programs are also demos of [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator of the Alto, for the browser, the iPad and the iPhone. Each demo has its disk
+and a help that says what to do. You build Interim on your computer, and its script downloads the disks or makes them. The recipes say which demo to open, and [here are all of them](https://github.com/DiegoGomezDeck/Interim/blob/main/docs/demos.md).
+
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Platform | Recovery | Year | What it is |
 |---|---|---|---|---|
 | <a href="alto/gypsy/README.md"><img src="alto/gypsy/images/thumbnail.png" width="160" alt="Gypsy"></a> | Xerox Alto I and II | [Gypsy](alto/gypsy/README.md) | 1975 | The editor of Larry Tesler and Timothy Mott, with cut, copy and paste and no modes |

@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-messenger`.
+
 At PARC, an Alto that nobody used was not turned off: it was left testing its memory, with DMT, while a small rabbit jumped about on a black screen. It listened to the network all the same. Messenger sends a few lines to a person,
 and not to a mailbox. If the other Alto is asleep, it wakes it up and leaves the message going by on the screen, again and again, until somebody comes.
 

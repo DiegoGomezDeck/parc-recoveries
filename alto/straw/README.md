@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `straw`.
+
 Straw opens a page that is ready to print, a Press file, and lets you take it apart: every word, line and picture can be chosen, moved, copied or deleted. Joe Maleson wrote it at Xerox PARC.
 What made it special were its tools for photographs, ten years before Photoshop: you drag a corner to change the size, crop, turn the picture, or set its black and its white on a scale of grays. Each time, Straw makes the dots again.
 

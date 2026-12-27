@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `fred`.
+
 At PARC the letters of a font were kept as curves, and the dots for each size and each printer came from them. FRED, by Patrick Baudelaire, draws
 the curves. PrePress turns them into dots. Bravo, the editor, writes with the result. This recipe puts the three on one pack, so that you can draw a letter
 and then write with it.

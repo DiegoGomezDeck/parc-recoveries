@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `alto-boots`. `keytest` and `reversi` start one of its programs each.
+
 An Alto could start a program with no disk: it asked the network for a boot file. The museum's archive has 62 of them for the Alto, loose, with no pack to
 start them from. This recipe puts 45 on a Diablo 44 pack: games, diagnostics, network programs and three versions of the operating system. Of the other
 17, 14 were already on other public packs or were copies, and 3 are of Smalltalk-76.

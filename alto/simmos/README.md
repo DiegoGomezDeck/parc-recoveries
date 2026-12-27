@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `simmos`. Its disk is a little different.
+
 **This recipe builds on another one: [JaM](../jam/README.md).** SimMOS runs inside JaM, and its script starts from the pack of that recipe.
 
 SimMOS takes the list of the transistors of a chip and says what comes out for what goes in, before anybody makes it. Martin Newell, who had made the Utah teapot and, with John Warnock, JaM, wrote it at Xerox PARC.

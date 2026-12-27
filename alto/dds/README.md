@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `dds`.
+
 The Executive of the Alto lists the names of the files, and little more. DDS, the Descriptive Directory System, puts them in a window: you sort them, choose them by a part of the name, read them where they are, and
 delete them, rename them or open them in Bravo, with the mouse. It also draws what fills the disk. Its [manual](https://xeroxparcarchive.computerhistory.org/indigo/altosource/ALTOUSERSHANDBOOK.DM!2_/.DDS.bravo.html), a chapter of the Alto User's Handbook, calls it "a front end for the Alto file system".
 

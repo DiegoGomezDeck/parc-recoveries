@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `beads`.
+
 **This recipe builds on another one: [Mesa 5](../mesa-5/README.md).** The compiler and the binder that make Beads come from its packs.
 
 Will Crowther wrote the first adventure game, *Colossal Cave Adventure*. At Xerox PARC he wrote Beads. It takes a loose drawing of the transistors and wires of a piece of a chip, and brings them together

@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `ale`.
+
 ALE draws lines and labels to scale, in feet and inches, and prints them at so many sixteenths of an inch per foot. It came with a drawing, `Details.ale`, which
 is the plan of a kitchen, with its walls, counters and a laundry shed. The archive names Sweet as the author of the program, in the fall of 1980, and of the drawing, in 1982.
 
@@ -33,7 +35,7 @@ It writes `ale.dsk`, a Diablo 31 pack, and checks that it has the sha256 it had 
 ## Use it
 
 We ran it on [ContrAlto 2](https://github.com/jdersch/Contralto2), set as an Alto II with 3K of control RAM; we used its core with a small program of ours in place of its
-windows. We have not run it on our own emulator, Interim. Load `ale.dsk` in drive 0.
+windows. It also runs on our own emulator, Interim. Load `ale.dsk` in drive 0.
 
 1. Type `ALE` and Return, and wait for the grid of dots.
 2. Hold Ctrl and press `I`. It asks `Input from file:`.

@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `pygmalion`.
+
 **Pygmalion runs again.** The disk was lost, and what survived is the listing printed in a thesis: 17 pages of Smalltalk-72. We typed them in, as they are, in [`pygmalion.txt`](pygmalion.txt), and with a patch of a few dozen lines the Smalltalk-72 of an Alto runs them.
 It works out the factorial of 6, the example of the thesis, with the program printed there. It is the one that crashed the last time that anybody asked for it.
 **And it learns.** With the mouse we showed it the factorial of 1 and of 2, step by step, and then it worked out the factorial of 3 by itself.

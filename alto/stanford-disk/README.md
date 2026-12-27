@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demos `stancsl` or `icarus`.
+
 A disk pack of the Computer Science Department of Stanford, which had Altos given by Xerox. It is very probably the disk of the photos in
 "The Xerox Alto Computer", the article by Thomas A. Wadlow in BYTE of September 1981, or a sibling of it: its Neptune shows the same heading,
 `Stanford / CSD`, and the file names that can be read in the photo are all on it.

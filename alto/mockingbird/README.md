@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `mockingbird`.
+
 Severo Ornstein had watched his father, the composer Leo Ornstein, struggle to write down his music. At Xerox PARC he and John Maxwell made a program for it, Mockingbird, "a composer's amanuensis".
 The composer played on a synthesizer, the notes appeared on the screen, and with the mouse they became a score, always shown as it would be printed.
 

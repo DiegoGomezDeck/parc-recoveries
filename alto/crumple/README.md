@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `crumple`.
+
 Crumple writes a file again with fewer bits, and can lock it with a key of nine characters. If the key is wrong, it answers:
 
 > MY GOD!  YOU CAN'T BELIEVE HOW SORRY I AM

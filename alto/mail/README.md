@@ -2,6 +2,8 @@
 
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
+To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-mail`.
+
 Laurel was the mail program of PARC. This recipe sends a letter from one Alto to another with Xerox's own programs: Laurel 6 on the disks of the two people, and
 IFS, the Interim File System, on the server, which keeps the letters until their readers come for them.
 
