@@ -1,0 +1,21 @@
+--FilePageUseDefs.Mesa
+FilePageUseDefs: DEFINITIONS = BEGIN
+
+FileHandle:TYPE = POINTER TO RECORD [CARDINAL,CARDINAL];
+PageNumber:TYPE = CARDINAL;
+
+ReadPage:PROCEDURE[FileHandle,PageNumber,POINTER];
+WritePage:PROCEDURE[FileHandle,PageNumber,POINTER];
+Close:PROCEDURE [FileHandle];
+Measure:PROCEDURE[FileHandle]
+   RETURNS [lastPage,nextByteOnPage,pageSize: CARDINAL];
+SetLength: PROCEDURE
+  [fh:FileHandle,lastPage:PageNumber,nextByteOnPage: CARDINAL];
+Name: PROCEDURE[FileHandle] RETURNS [STRING];
+	-- string good as long as file is open
+
+EndOfFile: ERROR; -- comes only from reads
+ReadOnly: ERROR; -- comes only from writes
+BadFileHandle: ERROR; -- consistency check
+
+END.

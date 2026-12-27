@@ -1,0 +1,58 @@
+--B tree defs (maybe retrieval defs ?)
+DIRECTORY FilePageUseDefs: FROM "FilePageUseDefs";
+BTreeDefs:DEFINITIONS=BEGIN
+
+Desc:TYPE=DESCRIPTOR FOR ARRAY OF WORD;
+BTreeHandle:TYPE=PRIVATE RECORD[CARDINAL];
+Call:TYPE=PROCEDURE[k:Desc,v:Desc] RETURNS[more:BOOLEAN];
+TestKeys:TYPE=PROCEDURE[a,b:Desc] RETURNS[BOOLEAN];
+
+CreateBTree:PROCEDURE[file:FilePageUseDefs.FileHandle,new:BOOLEAN]
+          RETURNS[BTreeHandle];
+Insert:PROCEDURE[bh:BTreeHandle,key:Desc,value:Desc];
+Lookup:PROCEDURE[bh:BTreeHandle,key,value:Desc]
+      RETURNS[lengthValue:CARDINAL];--177777B for not found
+Delete:PROCEDURE[bh:BTreeHandle,key:Desc];
+Enumerate:PROCEDURE[bh:BTreeHandle,key:Desc,c:Call];
+ReleaseBTree:PROCEDURE[bh:BTreeHandle];
+InitializeBTree:PROCEDURE
+  [bh:BTreeHandle,
+  isFirstBigger,areTheyEqual:TestKeys,
+  dirtyCache:BOOLEAN];
+FlushCache:PROCEDURE[bh:BTreeHandle];
+AskDepth:PROCEDURE[bh:BTreeHandle] RETURNS[CARDINAL];
+NullProc:TestKeys;
+
+END.
+
+A B Tree stores and retrieves Entries in a file system. A entry consists of a key and a value. Retrieval is based on the key, and returns the
+value. The user can insert, lookup or delete entries. He can also Enumerate entries starting at a particular key and getting called with
+successive entries until the call returns false. There is no provision for deleting the file once it is created; Release only closes it.
+
+A Btree stores ordered Entries. If one attempts a lookup on a non-existent entry, one gets avalue length of -1, and an enumerate returns
+entries in numerical order (all based on the key). The ordering property is vital internally, since a binary search is going on to find the
+entry of interest.
+
+InitializeBTree allows the user to supply his own ordering of items in the BTree, by supplying routines which define greater than and
+equal for the keys. InitializeBTree need never be called if the user is content with the default ordering, which is a simple cardinal
+compare of the elements one by one (runing out of elements is smaller). A user who builds a tree with one algorithm and searches it with
+another gets what he deserves. Normally the package operates in a "safe" mode, where it writes out changes as they occur. It is
+possible to change this mode to keep a dirty cache, and write it out only on closing the file, which goes quicker allows no recourse on an
+abort. If Initialize specifies NullProc , the defaults will be used.
+
+It is improper for the user to store an entry with a zero length key. Enumerating on such a key dumps the whole tree.
+
+Bug: The definition of Lookup is not good:
+     a) it doesn't tell you the length of the value
+     b) it has no way to change the entry
+     c) it is awkward at best - there must be a "found" boolean.
+
+Bug: The current implementation may get horribly lost if you change the tree during the course of an enumeration, and then try to
+continue the enumeration.
+
+Bug: The enumeration actually returns pointers right into the pages of the tree. It would be quite desirable to change the value part of
+the entry, say during an enumeration or a lookup, and to have that reflected into the file. So long as the entry does not change length,
+there is no conceptual difficulty here. Unfortunately, the current implementation has no way of noticing that the page has become dirty,
+and will "cleverly" avoid rewriting the page, thereby preventing the change from happening (unless some other change marked it dirty
+later).
+

@@ -1,0 +1,441 @@
+-- stat.mesa last edited by Morris, October 27, 1978  11:47 AM
+DIRECTORY
+DispDefs: FROM "DispDefs",
+PLDefs: FROM "PLDefs",
+IODefs: FROM "IODefs",
+InlineDefs: FROM "InlineDefs",
+MiscDefs: FROM "MiscDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+SystemDefs: FROM "SystemDefs",
+VMDefs: FROM "VMDefs",
+StringDefs: FROM "StringDefs";
+
+stat: PROGRAM IMPORTS DispDefs, P:PLDefs, SystemDefs, VM: VMDefs EXPORTS PLDefs  = BEGIN
+--
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+String: TYPE = PLDefs.String;
+Stream: TYPE = PLDefs.Stream;
+Register: TYPE = PLDefs.Register;
+LongCARDINAL: TYPE = InlineDefs.LongCARDINAL;
+cdebug: BOOLEAN = PLDefs.cdebug;
+--
+numnodes,numcat,numfile,numsimp,spacesimp,numlist: CARDINAL;
+maxlength: LONG INTEGER;
+Bal: POINTER TO ARRAY OF Node;
+nleaves: CARDINAL;
+bin: CARDINAL;
+MinCoerceSize: CARDINAL = 300;
+MTSt,Fail,Nail: Node;
+dnum: CARDINAL = 150;
+len: LONG INTEGER;
+defaultBal: ARRAY[0..dnum) OF Node;
+
+Empty: PUBLIC PROCEDURE[n: Node] RETURNS [BOOLEAN] =
+	BEGIN
+	DO
+		IF n.Type # STR THEN P.PBug["Non-String"L];
+		IF n.Des.s = simp THEN RETURN [n.str.length=0];
+		--n.Des.s = cat
+		IF  ~Empty[n.str.n1]THEN RETURN[FALSE];
+		n _ n.str.n2;
+		ENDLOOP;
+	END;
+
+Length: PUBLIC PROCEDURE[n: Node] RETURNS [i:LONG INTEGER] =
+	BEGIN
+	i _ 0;
+	DO
+		IF n.Type # STR THEN P.PBug["Non-String"];
+		IF n.Des.s = simp THEN RETURN[i+n.str.length];
+		i _ i+Length[n.str.n1];
+		n _ n.str.n2;
+		ENDLOOP;
+	END;
+
+
+-- used in SubString and ConvertStream only
+Skip: PUBLIC PROCEDURE[n:Node,i: LONG INTEGER] = BEGIN
+a: CARDINAL;
+ii: LONG INTEGER;
+s: String;
+-- advance n's position by i chars
+-- equivalent to THROUGH[1..i] DO [] _ Next[n] ENDLOOP, but much faster
+IF n.Type ~= STR THEN P.PBug["must be STR"L];
+IF n.Des.s = simp THEN BEGIN
+	a _ VM.Cardinal[i];
+	s _ @n.str;
+	s.length _ IF a >= s.length THEN 0 ELSE s.length - a;
+	s.start _ s.start + a;
+	END
+
+ELSE IF n.Des.s = cat THEN BEGIN
+	ii _ Length[n.str.n1];
+	IF ii > i THEN Skip[n.str.n1,i]
+	ELSE BEGIN
+		-- this free is possibly the most dangerous FreeTree
+		P.FreeTree[n.str.n1];
+		n^ _ n.str.n2^;
+		Skip[n,i-ii];
+		END;
+	END
+ELSE P.PBug["unknown STR type"L];
+END;
+
+LinearSTR: PUBLIC PROCEDURE[n: Node] RETURNS[Node,LONG INTEGER] = BEGIN
+i: CARDINAL;
+rr: Register;
+b,ns: Node _ NIL;
+IF n = NIL OR n.Type ~= STR THEN RETURN[n,0];
+IF n.Des.s ~= cat OR n.Des.b THEN RETURN[n,Length[n]];
+IF n.str.n1.Des.s ~= cat THEN BEGIN		-- may already be in desired form
+	rr _ P.MRS[];
+	b _ n;
+	ns _ n.str.n2;
+	len _ Length[n.str.n1];
+	P.R[@b];
+	WHILE ns.Des.s = cat AND ns.str.n1.Des.s ~= cat DO
+		IF cdebug THEN P.CheckNode[ns];
+		b _ ns;
+		len _ len + Length[n.str.n1];
+		ns _ ns.str.n2;
+		ENDLOOP;
+	IF b.str.n2.Des.s = cat THEN [b.str.n2,] _ LinearSTR[b.str.n2];
+	len _ len + Length[b.str.n2];
+	P.RRS[rr];
+	n.Des.b _ TRUE;
+	RETURN[n,len];
+	END;
+rr _ P.MRS[];
+P.R[@n];
+nleaves _ 0;
+P.Preorder[n,CountLeaves];
+-- nleaves must be 1 or higher
+Bal _ IF nleaves >= dnum THEN P.GetCore[nleaves*SIZE[Node]] ELSE BASE[defaultBal];
+bin _ 0;
+-- the nodes in Bal need not be registered as they are pointed to by n
+len _ 0;
+P.Preorder[n,InsertLeaves];
+-- bin must be 1 or higher
+n _ P.StringConcat[Bal[bin-2],Bal[bin-1]];
+IF bin > 2 THEN FOR i DECREASING IN [0.. bin-3] DO
+	n _ P.StringConcat[Bal[i],n];
+	ENDLOOP;
+IF Bal ~= BASE[defaultBal] THEN SystemDefs.FreeSegment[Bal];
+P.RRS[rr];
+n.Des.b _ TRUE;
+RETURN[n,len];
+END;
+
+CountLeaves: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+IF n.Type ~= STR OR n.Des.s = cat THEN RETURN[TRUE];
+-- n is a file STR or simp STR
+nleaves _ nleaves + 1;
+RETURN[FALSE];
+END;
+
+InsertLeaves: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+IF n.Type ~= STR OR n.Des.s = cat THEN RETURN[TRUE];
+-- n is a file STR or simp STR
+len _ len + Length[n];
+Bal[bin] _ n;
+
+bin _ bin + 1;
+RETURN[FALSE];
+END;
+
+Detail: PUBLIC PROCEDURE[n: Node] = BEGIN
+ii: LONG INTEGER;
+IF cdebug THEN BEGIN
+	-- print out important things about STRS
+	IF n = NIL OR (n.Type ~= STR AND n.Type ~= LIST) THEN RETURN;
+	numnodes _ numcat _ numfile _ numsimp _ spacesimp _ numlist _ 0;
+	maxlength _ 0;
+	ii _ IF n.Type = STR THEN Length[n] ELSE 0;
+	P.Preorder[n,strstat];
+	DispDefs.WF4["Len %i,maxLen %i,nNode %u,Cat %u,"L, @ii, @maxlength, numnodes,numcat];
+	DispDefs.WF4["File %u,Smp %u,spSmp %u,nest %u,"L,numfile, numsimp, spacesimp, CatDepth[n]];
+	DispDefs.WF2["SF %u, nlist %u*n"L,spacesimp+2*(numcat+numfile+numlist+numsimp), numlist];
+	END;
+END;
+
+strstat: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+ii: LONG INTEGER;
+IF cdebug THEN BEGIN
+	IF n.Type = LIST THEN numlist _ numlist + 1
+	ELSE IF n.Type = STR THEN BEGIN
+		numnodes _ numnodes + 1;
+		IF n.Des.s = cat THEN numcat _ numcat + 1
+		ELSE BEGIN
+			ii _ Length[n];
+			maxlength _ IF ii > maxlength THEN ii ELSE maxlength;
+			IF n.Des.s = simp THEN BEGIN
+				numsimp _ numsimp + 1;
+				spacesimp _ spacesimp + n.str.length;
+				END;
+			END;
+		END;
+	END;
+RETURN[TRUE];
+END;
+
+CatDepth: PROCEDURE[n: Node] RETURNS[CARDINAL] = BEGIN
+i,j: CARDINAL;
+IF cdebug THEN BEGIN
+	IF n = NIL OR n.Type ~= STR OR n.Des.s ~= cat THEN RETURN[0];
+	i _ CatDepth[n.str.n1];
+	j _ CatDepth[n.str.n2];
+	RETURN[IF i > j THEN i + 1 ELSE j + 1 ];
+	END;
+RETURN[0];--pace compiler
+END;
+
+FixRep: PUBLIC PROCEDURE[n: Node] RETURNS[Node] = BEGIN
+-- returns a right-linear STR node
+ii: LONG INTEGER;
+rr: Register _ P.MRS[];
+a: Node _ NIL;
+pans: POINTER TO Node;
+P.R[@n];
+IF cdebug THEN P.CheckNode[n];
+IF n = NIL THEN n_n
+ELSE IF n.Type = LIST THEN BEGIN
+	a _ n;
+	WHILE a.listhead ~= NIL DO
+		a.listhead _ FixRep[a.listhead];
+		a _ a.listtail;
+		ENDLOOP;
+	END
+ELSE IF n.Type = STR AND n.Des.s ~= simp THEN BEGIN
+	[n,ii] _ LinearSTR[n];
+	IF ii < MinCoerceSize THEN BEGIN
+
+		n _ P.Coerce[n];
+		END
+	ELSE BEGIN
+		a _ n;
+		P.R[@a];
+		pans _ @n;
+		WHILE a.Des.s = cat DO
+			ii _ Length[a.str.n1];
+			IF ii < MinCoerceSize AND a.Des.s ~= simp THEN a.str.n1 _ P.Coerce[a.str.n1];
+			pans _ @a.str.n2;
+			a _ a.str.n2;
+			ENDLOOP;
+		ii _ Length[a];
+		IF ii < MinCoerceSize AND a.Des.s ~= simp THEN pans^ _ P.Coerce[a];
+		END;
+	END;
+P.RRS[rr];
+RETURN[n];
+END;
+
+SubStream: PUBLIC PROCEDURE[s:Stream,i: LONG INTEGER] RETURNS [CHARACTER] = BEGIN
+RETURN[IF s.node = NIL THEN 0C ELSE P.Sub[s.node,i+(s.posn-s.len+s.cp)]];
+END;
+
+LengthStream: PUBLIC PROCEDURE[s: Stream] RETURNS [LONG INTEGER] = BEGIN
+RETURN[IF s.node = NIL THEN 0 ELSE Length[s.node]-(s.posn-s.len+s.cp)];
+END;
+
+ConvertStream: PUBLIC PROCEDURE[s: Stream] RETURNS [ans: Node] = BEGIN
+IF s.node ~= NIL THEN BEGIN
+	ans _ P.CopyTree[s.node];
+	Skip[ans,(s.posn-s.len+s.cp)];
+	END
+ELSE ans _ MTSt;
+END;
+
+SubStringStream: PUBLIC PROCEDURE[s: Stream,i,j: LONG INTEGER] RETURNS [Node] = BEGIN
+RETURN[IF s.node = NIL THEN MTSt ELSE P.SubString[s.node,(s.posn-s.len+s.cp)+i,(s.posn-s.len+s.cp)+j]];
+END;
+
+
+
+-- Pattern Procedures
+
+WordRoutine: PROCEDURE[sym: Symbol,n:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+s: PLDefs.StreamRecord _ n^;
+c: CHARACTER;
+a: LONG INTEGER _ 0;
+DO
+	IF n.node = NIL THEN EXIT;
+	c _ SubStream[n,0];
+	IF c NOT IN ['A..'Z] AND c NOT IN ['a..'z] THEN EXIT;
+	[] _ P.Item[n];
+	a _ a + 1;
+	ENDLOOP;
+ans _ IF a=0 THEN Fail ELSE SubStringStream[@s,0,a];
+END;
+
+ThingRoutine: PROCEDURE[sym: Symbol,n:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+s: PLDefs.StreamRecord _ n^;
+c: CHARACTER;
+a: LONG INTEGER _ 0;
+DO
+	IF n.node = NIL THEN EXIT;
+	c _ SubStream[n,0];
+	IF c NOT IN ['A..'Z] AND c NOT IN ['a..'z] AND c NOT IN ['0..'9] THEN EXIT;
+	[] _ P.Item[n];
+	a _ a + 1;
+	ENDLOOP;
+
+ans _ IF a=0 THEN Fail ELSE SubStringStream[@s,0,a];
+END;
+
+IntegerRoutine: PROCEDURE[sym: Symbol,n: Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+c: CHARACTER;
+s: PLDefs.StreamRecord _ n^;
+sign: BOOLEAN _ FALSE;
+a: LONG INTEGER _ 0;
+c _ SubStream[n, 0];
+IF c = '-  OR c='+ THEN BEGIN sign_TRUE; a _ a + 1; [] _ P.Item[n] END;
+DO
+	IF n.node=NIL THEN EXIT;
+	c _ SubStream[n, 0];
+	IF c  ~IN ['0..'9] THEN EXIT;
+	[] _ P.Item[n];
+	a _ a + 1;
+	ENDLOOP;
+ans _ IF a=0 OR sign AND a=1 THEN Fail ELSE SubStringStream[@s,0,a];
+END;
+
+NumberRoutine: PROCEDURE[sym: Symbol,n: Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+per: BOOLEAN _ FALSE;
+c: CHARACTER;
+s: PLDefs.StreamRecord _ n^;
+sign: BOOLEAN _ FALSE;
+a: LONG INTEGER _ 0;
+c _ SubStream[n, 0];
+IF c = '-  OR c='+ THEN BEGIN sign_TRUE; a _ a + 1; [] _ P.Item[n] END;
+DO
+	IF n.node=NIL THEN EXIT;
+	c _ SubStream[n, 0];
+	IF c  ~IN ['0..'9] AND (c ~= '. OR (c = '. AND per))THEN EXIT;
+	per _ per OR c = '.;
+	[] _ P.Item[n];
+	a _ a + 1;
+	ENDLOOP;
+ans _ IF a=0 OR sign AND a=1 THEN Fail ELSE SubStringStream[@s,0,a];
+END;
+
+ItemRoutine: PROCEDURE[sym: Symbol,n: Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+per: BOOLEAN _ FALSE;
+c: CHARACTER;
+s: PLDefs.StreamRecord _ n^;
+sign: BOOLEAN _ FALSE;
+a: LONG INTEGER _ 0;
+c _ SubStream[n, 0];
+IF c = '-  OR c='+ THEN BEGIN sign_TRUE; a _ a + 1; [] _ P.Item[n] END;
+DO
+	IF n.node=NIL THEN EXIT;
+	c _ SubStream[n, 0];
+	IF c  ~IN ['0..'9] AND c ~IN ['a..'z] AND c ~IN ['A..'Z] AND (c ~= '. OR (c = '. AND per))THEN EXIT;
+	per _ per OR c = '.;
+	[] _ P.Item[n];
+	a _ a + 1;
+	ENDLOOP;
+ans _ IF a=0 OR sign AND a=1 THEN Fail ELSE SubStringStream[@s,0,a];
+END;
+
+SpaceRoutine: PROCEDURE[sym: Symbol,string:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+c: CHARACTER;
+c _ SubStream[string,0];
+IF c = '  OR c = IODefs.TAB THEN BEGIN
+	ans _ SubStringStream[string,0,1];
+	[] _ P.Item[string];
+	END
+ELSE ans _ Fail;
+END;
+
+DigitRoutine: PROCEDURE[sym: Symbol,string:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+c: CHARACTER;
+
+c _ SubStream[string,0];
+IF c IN ['0..'9] THEN BEGIN
+	ans _ SubStringStream[string,0,1];
+	[] _ P.Item[string];
+	END
+ELSE ans _ Fail;
+END;
+
+SmallLetterRoutine: PROCEDURE[sym: Symbol,string:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+c: CHARACTER;
+c _ SubStream[string,0];
+IF c IN ['a..'z] THEN BEGIN
+	ans _ SubStringStream[string,0,1];
+	[] _ P.Item[string];
+	END
+ELSE ans _ Fail;
+END;
+
+BigLetterRoutine: PROCEDURE[sym: Symbol,string:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+c: CHARACTER;
+c _ SubStream[string,0];
+IF c IN ['A..'Z] THEN BEGIN
+	ans _ SubStringStream[string,0,1];
+	[] _ P.Item[string];
+	END
+ELSE ans _ Fail;
+END;
+
+LetterRoutine: PROCEDURE[sym: Symbol,string:Stream, n2: Node] RETURNS[ans: Node] = BEGIN
+c: CHARACTER;
+c _ SubStream[string,0];
+IF c IN ['A..'Z] OR c IN ['a..'z] THEN BEGIN
+	ans _ SubStringStream[string,0,1];
+	[] _ P.Item[string];
+	END
+ELSE ans _ Fail;
+END;
+
+LenRoutine: PROCEDURE[sym: Symbol,string: Stream,count: Node] RETURNS[ans: Node] = BEGIN
+-- len(n) skips n chars
+n,a: LONG INTEGER;
+n _ P.MakeInteger[count];
+a _  LengthStream[string];
+IF a < n THEN ans _ Fail
+ELSE BEGIN
+	ans _ SubStringStream[string,0,n];
+	P.SkipStream[string,n];
+	END;
+END;
+
+BlanksRoutine: PROCEDURE[sym: Symbol,string: Stream,count: Node] RETURNS[ans: Node] = BEGIN
+rr: Register _ P.MRS[];
+s: PLDefs.StreamRecord _ string^;
+-- blanks(n) skips n blanks, fails otherwise
+n,m: LONG INTEGER;
+m _ n _ P.MakeInteger[count];
+WHILE n > 0 DO
+	IF string.node = NIL THEN EXIT;
+	IF SubStream[string, 0] ~= '  THEN EXIT;
+	[] _ P.Item[string];
+	n _ n - 1;
+	ENDLOOP;
+IF n > 0 THEN ans _ Fail
+ELSE ans _ SubStringStream[@s,0,m];
+P.RRS[rr];
+END;
+
+StatSetup: PUBLIC PROCEDURE = BEGIN
+-- pattern routines
+
+[] _ P.Insert["word"L,PFUNC,patproc,PLDefs.Unbound,WordRoutine];
+[] _ P.Insert["thing"L,PFUNC,patproc,PLDefs.Unbound,ThingRoutine];
+[] _ P.Insert["integer"L,PFUNC,patproc,PLDefs.Unbound,IntegerRoutine];
+[] _ P.Insert["number"L,PFUNC,patproc,PLDefs.Unbound,NumberRoutine];
+[] _ P.Insert["item"L,PFUNC,patproc,PLDefs.Unbound,ItemRoutine];
+[] _ P.Insert["digit"L,PFUNC,patproc,PLDefs.Unbound,DigitRoutine];
+[] _ P.Insert["smallletter"L,PFUNC,patproc,PLDefs.Unbound,SmallLetterRoutine];
+[] _ P.Insert["bigletter"L,PFUNC,patproc,PLDefs.Unbound,BigLetterRoutine];
+[] _ P.Insert["letter"L,PFUNC,patproc,PLDefs.Unbound,LetterRoutine];
+[] _ P.Insert["space"L,PFUNC,patproc,PLDefs.Unbound,SpaceRoutine];
+[] _ P.Insert["len"L,PFUNC1,patproc,PLDefs.Unbound,LenRoutine];
+[] _ P.Insert["blanks"L,PFUNC1,patproc,PLDefs.Unbound,BlanksRoutine];
+END;
+
+[Fail,MTSt,Nail] _ P.GetSpecialNodes[];
+END.
+

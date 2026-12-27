@@ -1,0 +1,18 @@
+--- AFiles.mesa
++++ AFiles.mesa
+@@ -69,13 +69,10 @@
+ ovD.diskError => PLDefs.RErr["Disk error- An I/O data error (Core)."L];
+ ovD.diskCorrupted => PLDefs.RErr["Disk error- Disk structure is logically inconsistent; run Scavenger."L];
+ ovD.diskFull => PLDefs.RErr["Disk error- Deleted some files and try again."L];
+-ovD.fileInUse => PLDefs.RErr["Disk error- Attempt to open a file that has already been opened (with another UFileHandle), from
+-
+-OpenFile."L];
++ovD.fileInUse => PLDefs.RErr["Disk error- Attempt to open a file that has already been opened (with another UFileHandle), from OpenFile."L];
+ ovD.illegalFilename => PLDefs.RErr["Disk error- Either (1) bad character(s) in filename, or (2) name too long.  From OpenFile."L];
+ ovD.fileNotFound => PLDefs.RErr["Disk error- Opening a non-existing file for input only.  From OpenFile."L];
+-ovD.fileTooBig => PLDefs.RErr["Disk error- Attempt to extend a file beyond max allowed (from WritePages) or to open a file that is
+-already longer than that max (OpenFile)."L];
++ovD.fileTooBig => PLDefs.RErr["Disk error- Attempt to extend a file beyond max allowed (from WritePages) or to open a file that is already longer than that max (OpenFile)."L];
+ ENDCASE => PLDefs.PBug["Disk error- Mystery"L];
+ END;
+ 

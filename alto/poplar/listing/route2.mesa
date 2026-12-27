@@ -1,0 +1,408 @@
+-- route2.mesa last edited by Morris, October 30, 1978
+-- modified by Wadler for Lazy Eval, 7/13/79
+DIRECTORY
+PLDefs: FROM "PLDefs",
+DispDefs: FROM "DispDefs",
+ImageDefs: FROM "ImageDefs",
+IODefs: FROM "IODefs",
+InlineDefs: FROM "InlineDefs",
+MiscDefs: FROM "miscdefs",
+AltoFileDefs: FROM "AltoFileDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+StreamDefs: FROM "StreamDefs",
+SystemDefs: FROM "SystemDefs",
+RouteDefs: FROM "RouteDefs",
+VMDefs: FROM "VMDefs",
+SegmentDefs: FROM "SegmentDefs";
+
+route2: PROGRAM IMPORTS D2: DispDefs, IODefs,  P:PLDefs, FileSystemDefs, FilePageUseDefs, VM: VMDefs, InlineDefs EXPORTS
+RouteDefs, PLDefs  = BEGIN
+--
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Stream: TYPE = PLDefs.Stream;
+Register: TYPE = PLDefs.Register;
+--
+Fail,MTSt,Nail: Node;
+
+Route2Setup: PUBLIC PROCEDURE = BEGIN
+[] _ P.Insert["key"L,ZARY,proc,KeyRoutine,PLDefs.Unbound];
+[] _ P.Insert["listin"L,ZARY,proc,ListInRoutine,PLDefs.Unbound];
+[] _ P.Insert["listout"L,UNARY,proc,ListOutRoutine,PLDefs.Unbound];
+[] _ P.Insert["marry"L,ZARY,proc,MarryRoutine,PLDefs.Unbound];
+[] _ P.Insert["max"L,ZARY,proc,MaxRoutine,PLDefs.Unbound];
+[] _ P.Insert["min"L,ZARY,proc,MinRoutine,PLDefs.Unbound];
+[] _ P.Insert["minus"L,ZARY,proc,MinusRoutine,PLDefs.Unbound];
+[] _ P.Insert["plus"L,ZARY,proc,PlusRoutine,PLDefs.Unbound];
+[] _ P.Insert["reverse"L,ZARY,proc,ReverseRoutine,PLDefs.Unbound];
+[] _ P.Insert["run"L,ZARY,proc,RunRoutine,PLDefs.Unbound];
+[] _ P.Insert["subst"L,ZARY,proc,SubstRoutine,PLDefs.Unbound];
+[] _ P.Insert["times"L,ZARY,proc,TimesRoutine,PLDefs.Unbound];
+[] _ P.Insert["tolower"L,ZARY,proc,ToLowerRoutine,PLDefs.Unbound];
+[] _ P.Insert["toupper"L,ZARY,proc,ToUpperRoutine,PLDefs.Unbound];
+[] _ P.Insert["write"L,UNARY,proc,WriteRoutine,PLDefs.Unbound];
+[] _ P.Insert["zip"L,ZARY,proc,ZipRoutine,PLDefs.Unbound];
+END;
+
+KeyRoutine: PUBLIC PROCEDURE[sym:Symbol,n1,n2: Node]
+	RETURNS[Node] = BEGIN
+
+	REString: PROCEDURE[c: CHARACTER] RETURNS[a: BOOLEAN] = BEGIN
+	Bad _ c = IODefs.DEL;
+	a _ Bad OR c = IODefs.CR;
+	END;
+
+-- zary
+-- the output is a pre-quoted string
+-- this has the same effect as if the characters typed were in a file
+s: STRING _ [PLDefs.sSize];
+ns: PLDefs.StreamRecord;
+Bad: BOOLEAN _ FALSE;
+-- should use UsualEscape
+IF n1.Type ~= STR THEN P.RErr["key requires a string as input"L];
+ns _ P.NewStream[n1];
+WHILE ns.node # NIL DO IODefs.WriteChar[P.Item[@ns]] ENDLOOP;
+[] _ IODefs.ReadEditedString[s,REString,FALSE];
+IODefs.WriteChar[IODefs.CR];
+RETURN[IF Bad THEN Fail ELSE P.MakeSTR[s]];
+END;
+
+ListInRoutine: PROCEDURE[sym:Symbol,name,n2: Node] RETURNS[ans:Node] = BEGIN
+
+-- zary
+rr: Register _ P.MRS[];
+IF name.Type ~= STR THEN P.RErr["Listin expects a string for file name"L];
+ans _ NIL;
+P.R[@ans];
+ans _ P.FileRoutine[sym,name,n2];
+ans _ P.ZEval[ans]; --/z
+IF ans.Type = STR THEN ans _ P.Dist[ans];
+P.RRS[rr];
+END;
+
+ListOutRoutine: PROCEDURE[sym:Symbol,list,name: Node] RETURNS[ans:Node] = BEGIN
+-- unary
+
+	ListWriteProc: PROCEDURE[c: CHARACTER] = BEGIN
+	IF i >= pgsize THEN BEGIN
+		FilePageUseDefs.WritePage[fh,pno,buf + 2];
+		i _ 0;
+		pno _ pno + 1;
+		END;
+	buf[i] _ c;
+	i _ i + 1;
+	END;
+
+fname: STRING _ [40];
+fs: FileSystemDefs.FileSystem;
+fh: FilePageUseDefs.FileHandle;
+i,pgsize,pno,lp,bp: CARDINAL;
+buf: STRING _ [600];
+OP: PROCEDURE[CHARACTER];
+rr: Register _ P.MRS[];
+IF name.Type ~= STR THEN P.RErr["Listout expects a string for file name"L];
+P.MakeString[fname,name];
+fs _ FileSystemDefs.Login['a,NIL,NIL,NIL];
+fh _ FileSystemDefs.Open[fs,fname,FileSystemDefs.OpenMode[create]
+	! FileSystemDefs.FileAlreadyExists => RESUME];
+[lp,bp,pgsize] _ FilePageUseDefs.Measure[fh];
+OP _ D2.SetWriteProcedure[ListWriteProc];
+pno _ 0;
+i _ 0;
+D2.Print[list];
+FilePageUseDefs.WritePage[fh,pno,buf + 2];			-- last page
+[] _ D2.SetWriteProcedure[OP];
+FilePageUseDefs.SetLength[fh,pno,i];
+FilePageUseDefs.Close[fh];
+FileSystemDefs.Logout[fs];
+P.RRS[rr];
+RETURN[Nail];
+END;
+
+List2: PROCEDURE[a,b: Node] RETURNS [Node] =
+-- return the list with a and b as elements
+BEGIN
+RETURN[P.Alloc[[LIST,,LIST[a, P.Alloc[[LIST,,LIST[b, Nail]]]]]]];
+END;
+
+MarryRoutine: PROCEDURE[sym:Symbol,node,other: Node] RETURNS[ans:Node] = BEGIN  --/z
+-- unary
+rr: Register = P.MRS[];
+n1, n2: Node;
+r1, r2, r3, r4: Node _ NIL;
+IF node.Type ~= LIST OR P.LengthList[node] ~= 2 THEN
+	P.RErr["marry expects a list of length 2"L];
+P.R2[@r1, @r2]; P.R2[@r3, @r4];
+n1 _ P.ZEval[node.listhead];
+n2 _ P.ZEval[node.listtail.listhead];
+IF ~(n1.Type = LIST AND n2.Type = LIST) THEN P.RErr["marry expects two lists"L];
+IF n1.listhead = NIL AND n2.listhead = NIL THEN
+	ans _ Nail
+
+ELSE IF n1.listhead = NIL OR n2.listhead = NIL THEN
+	P.RErr["marry expects equal length lists"L]
+ELSE
+	ans _ P.Alloc[[LIST,,LIST[
+			r1 _ List2[P.ZEval[n1.listhead], P.ZEval[n2.listhead]],
+			r2 _ P.Alloc[[APPLY,,APPLY[
+					r3 _ List2[P.ZEval[n1.listtail], P.ZEval[n2.listtail]],
+					r4 _ P.Alloc[[ZARY,,ZARY[sym]]] -- marry -- ]]]]]];
+P.RRS[rr];
+END;
+
+MaxRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+a:Node;
+max,ii: LONG INTEGER;
+IF n1.Type ~= LIST THEN P.RErr["max expects a list "L];
+a _ P.ZEval[n1.listhead]; --/z
+max _ P.MakeInteger[a];
+WHILE n1.listhead ~= NIL DO
+	IF max < (ii _ P.MakeInteger[P.ZEval[n1.listhead]]) THEN --/z
+		BEGIN
+		a _ n1.listhead;
+		max _ ii;
+		END;
+	n1 _ P.ZEval[n1.listtail]; --/z
+	ENDLOOP;
+RETURN[a];
+END;
+
+MinRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+a:Node;
+min,ii: LONG INTEGER;
+IF n1.Type ~= LIST THEN P.RErr["min expects a list "L];
+a _ P.ZEval[n1.listhead]; --/z
+min _ P.MakeInteger[a];
+WHILE n1.listhead ~= NIL DO
+	IF min > (ii _ P.MakeInteger[P.ZEval[n1.listhead]]) THEN --/z
+		BEGIN
+		a _ n1.listhead;
+		min _ ii;
+		END;
+	n1 _ P.ZEval[n1.listtail]; --/z
+	ENDLOOP;
+RETURN[a];
+END;
+
+MinusRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+IF n.Type ~= LIST OR P.LengthList[n] ~= 2 THEN P.RErr["Minus expects a list of length 2"L];
+RETURN[P.MakeNUM[P.MakeInteger[P.ZEval[n.listhead]]-P.MakeInteger[P.ZEval[n.listtail.listhead]]]]; --/z
+END;
+
+PlusRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+IF n.Type ~= LIST OR P.LengthList[n] ~= 2 THEN P.RErr["Plus expects a list of length 2"L];
+RETURN[P.MakeNUM[P.MakeInteger[P.ZEval[n.listhead]] + P.MakeInteger[P.ZEval[n.listtail.listhead]]]]; --/z
+END;
+
+ReverseRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[ans:Node] = BEGIN
+-- zary
+rr: Register _ P.MRS[];
+s: PLDefs.StreamRecord;
+t: Node _ NIL;
+P.R2[@ans,@t];
+IF n.Type = LIST THEN
+	BEGIN
+	ans _ Nail;
+	WHILE n.Type = LIST AND n.listhead ~= NIL DO
+
+		ans _ P.Alloc[[LIST,,LIST[P.ZEval[n.listhead],ans]]]; --/z
+		n _ P.ZEval[n.listtail]; --/z
+		ENDLOOP;
+	END
+ELSE IF n.Type = STR THEN BEGIN
+	s _ P.NewStream[n];
+	P.R[@s.node];
+	ans _ MTSt;
+	WHILE s.node ~= NIL DO
+		t _ Rev[@s];
+		ans _ P.StringConcat[t, ans];
+		ENDLOOP;
+	END
+ELSE P.RErr["reverse expects a list or string as input"L];
+P.RRS[rr];
+END;
+
+Rev: PROCEDURE[s: Stream] RETURNS[Node] = BEGIN
+wk: STRING _ [PLDefs.sSize];
+i,j,k: CARDINAL;
+i _ wk.maxlength;
+WHILE s.node ~= NIL AND i > 0 DO
+	i _ i - 1;
+	wk[i] _ P.Item[s];
+	ENDLOOP;
+k _ 0;
+FOR j IN [i..wk.maxlength) DO
+	wk[k] _ wk[j];
+	k _ k + 1;
+	ENDLOOP;
+wk.length _ k;
+RETURN[P.MakeSTR[wk]];
+END;
+
+RunRoutine: PROCEDURE[sym:Symbol,prog,n2: Node] RETURNS[tt:Node] = BEGIN
+-- zary
+rr: Register _ P.MRS[];
+IF prog.Type ~= STR THEN P.RErr["Input to Run must be string"L];
+tt _ P.Dist[prog];
+P.R[@tt];
+tt _ P.Eval[tt,NIL];
+P.RRS[rr];
+RETURN[tt];
+END;
+
+SubstRoutine: PROCEDURE[sym:Symbol,inputnode,n2: Node] RETURNS[ans:Node] = BEGIN
+
+	match: PROCEDURE RETURNS[BOOLEAN] = BEGIN
+	pat: PLDefs.StreamRecord _ pattern;
+	inp: PLDefs.StreamRecord _ input;
+	WHILE inp.node ~= NIL DO
+		IF pat.node = NIL THEN RETURN[TRUE];
+		IF P.Item[@pat] ~= P.Item[@inp] THEN RETURN[FALSE];
+		ENDLOOP;
+	IF pat.node = NIL AND inp.node = NIL THEN RETURN[TRUE];
+	RETURN[FALSE];
+	END;
+
+rr: Register _ P.MRS[];
+lenpattern,k: LONG INTEGER;
+input,pattern,sav: PLDefs.StreamRecord;
+output,t: Node _ NIL;
+IF inputnode.Type ~= STR THEN P.RErr["Subst takes as input a string"L];
+sav _ input _ P.NewStream[inputnode];
+P.R3[@output,@t,@input.node];
+P.R[@sav.node];
+output _ KeyRoutine[NIL,P.MakeSTR["replacement string: "L],NIL];
+IF output.Type = FAIL THEN P.Interrupt;
+t _ KeyRoutine[NIL,P.MakeSTR["pattern string: "L],NIL];
+
+IF t.Type = FAIL THEN P.Interrupt;
+pattern _ P.NewStream[t];
+ans _ MTSt;
+P.R2[@pattern.node,@ans];
+lenpattern _ P.Length[t];
+IF lenpattern = 0 THEN P.RErr["Pattern must be non-empty"L];
+k _ 0;
+WHILE input.node ~= NIL DO
+	IF match[] THEN BEGIN
+		t _ IF k > 0 THEN P.SubStringStream[@sav,0,k] ELSE MTSt;
+		t _ P.StringConcat[t,output];
+		ans _ P.StringConcat[ans,t];
+		P.SkipStream[@input,lenpattern];
+		sav _ input;
+		k _ 0;
+		END
+	ELSE BEGIN
+		[] _ P.Item[@input];
+		k _ k + 1;
+		END;
+	ENDLOOP;
+t _ IF sav.node ~= NIL THEN P.SubStringStream[@sav,0,k] ELSE MTSt;
+ans _ P.StringConcat[ans,t];
+P.RRS[rr];
+END;
+
+TimesRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+IF n.Type ~= LIST OR P.LengthList[n] ~= 2 THEN P.RErr["Times expects a list of length 2"L];
+RETURN[P.MakeNUM[P.MakeInteger[P.ZEval[n.listhead]]*P.MakeInteger[P.ZEval[n.listtail.listhead]]]]; --/z
+END;
+
+ToCase: PROCEDURE[inputnode: Node, tolower: BOOLEAN] RETURNS[ans:Node] = BEGIN
+rr: Register _ P.MRS[];
+k: LONG INTEGER;
+input,sav: PLDefs.StreamRecord;
+t,z: Node _ NIL;
+s: STRING _ [2];
+c: CHARACTER;
+IF inputnode.Type ~= STR THEN P.RErr["tolower and toupper take as input a string"L];
+sav _ input _ P.NewStream[inputnode];
+ans _ MTSt;
+P.R3[@ans,@t,@input.node];
+P.R2[@sav.node,@z];
+k _ 0;
+s.length _ 1;
+WHILE input.node ~= NIL DO
+	c _ P.Item[@input];
+	IF (tolower AND c IN ['A..'Z]) OR (~tolower AND c IN ['a..'z]) THEN BEGIN
+		t _ IF k > 0 THEN P.SubStringStream[@sav,0,k] ELSE MTSt;
+		s[0] _ LOOPHOLE[InlineDefs.BITXOR[LOOPHOLE[c,CARDINAL],40B]];
+		z _ P.MakeSTR[s];
+		t _ P.StringConcat[t,z];
+		ans _ P.StringConcat[ans,t];
+		sav _ input;
+		k _ 0;
+		END
+	ELSE k _ k + 1;
+	ENDLOOP;
+t _ IF sav.node ~= NIL THEN P.SubStringStream[@sav,0,k] ELSE MTSt;
+ans _ P.StringConcat[ans,t];
+P.RRS[rr];
+END;
+
+ToLowerRoutine: PROCEDURE[sym:Symbol,inputnode,n2: Node] RETURNS[Node] = BEGIN
+RETURN[ToCase[inputnode,TRUE]];
+END;
+
+ToUpperRoutine: PROCEDURE[sym:Symbol,inputnode,n2: Node] RETURNS[Node] = BEGIN
+RETURN[ToCase[inputnode,FALSE]];
+
+END;
+
+WriteRoutine: PUBLIC PROCEDURE[s:Symbol,input,name: Node] RETURNS[Node] = BEGIN
+-- unary
+fname: STRING _ [100];
+ns: PLDefs.StreamRecord;
+rr: Register;
+i: LONG INTEGER;
+fh: VMDefs.FileIndex;
+IF input.Type ~= STR THEN P.RErr["Input to write routine must be string"L];
+IF name.Type ~= STR THEN P.RErr["Filename for write routine must be string"L];
+IF P.Length[name] >= 100 THEN P.RErr["File name too long (>100)"L];
+P.MakeString[fname, name];
+[fh,] _ VM.OpenRW[fname];
+i _ 0;
+ns _ P.NewStream[input];
+rr _ P.MRS[];
+P.R[@ns.node];
+WHILE ns.node ~= NIL DO
+	VM.SetSChar[i, fh, P.Item[@ns]];
+	i _ i + 1
+	ENDLOOP;
+VM.CloseRW[fh,i];
+P.RRS[rr];
+RETURN[Nail];
+END;
+
+ZipRoutine: PROCEDURE[sym:Symbol,node,other: Node] RETURNS[ans:Node] = BEGIN  --/z
+-- unary
+rr: Register = P.MRS[];
+r1, r2: Node _ NIL;
+n1, n2: Node;
+IF node.Type ~= LIST OR P.LengthList[node] ~= 2 THEN P.RErr["zip expects a list of length 2"L];
+P.R2[@r1, @r2];
+n1 _ P.ZEval[node.listhead];
+n2 _ P.ZEval[node.listtail.listhead];
+IF n1.Type # LIST OR n2.Type # LIST THEN P.RErr["zip expects a list of lists"L];
+IF n1.listhead = NIL THEN
+	ans _ P.ZEval[n2]
+ELSE IF n2.listhead = NIL THEN
+	ans _ P.ZEval[n1]
+ELSE
+	ans _ P.Alloc[[LIST,,LIST[
+			P.ZEval[n1.listhead],
+			P.Alloc[[LIST,,LIST[
+					P.ZEval[n2.listhead],
+					P.Alloc[[APPLY,,APPLY[
+							r1 _ List2[P.ZEval[n1.listtail], P.ZEval[n2.listtail]],
+							r2 _ P.Alloc[[ZARY,,ZARY[sym]]] -- zip --]]]]]]]]];
+P.RRS[rr];
+END;
+
+[Fail,MTSt,Nail] _ P.GetSpecialNodes[];
+END.
+

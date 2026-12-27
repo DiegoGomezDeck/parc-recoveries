@@ -1,0 +1,332 @@
+-- route1.mesa last edited by Morris, October 30, 1978
+-- modified by Wadler for lazy eval, 7/13/79
+DIRECTORY
+PLDefs: FROM "PLDefs",
+DispDefs: FROM "DispDefs",
+ImageDefs: FROM "ImageDefs",
+IODefs: FROM "IODefs",
+InlineDefs: FROM "InlineDefs",
+MiscDefs: FROM "miscdefs",
+AltoFileDefs: FROM "AltoFileDefs",
+DirectoryDefs: FROM "DirectoryDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+StreamDefs: FROM "StreamDefs",
+SystemDefs: FROM "SystemDefs",
+StringDefs: FROM "StringDefs",
+RouteDefs: FROM "RouteDefs",
+VMDefs: FROM "VMDefs",
+SegmentDefs: FROM "SegmentDefs";
+
+route1: PROGRAM IMPORTS D2: DispDefs, P:PLDefs, FileSystemDefs, StringDefs, DirectoryDefs,ImageDefs, VM: VMDefs  EXPORTS
+RouteDefs = BEGIN
+--
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Stream: TYPE = PLDefs.Stream;
+Register: TYPE = PLDefs.Register;
+--
+Fail,MTSt,Nail: Node;
+
+Route1Setup: PUBLIC PROCEDURE = BEGIN
+[] _ P.Insert["chop"L,ZARY,proc,ChopRoutine,PLDefs.Unbound];
+[] _ P.Insert["conc"L,ZARY,proc,ConcRoutine,PLDefs.Unbound];
+[] _ P.Insert["delete"L,ZARY,proc,DeleteRoutine,PLDefs.Unbound];
+[] _ P.Insert["differ"L,ZARY,proc,DifferRoutine,PLDefs.Unbound];
+[] _ P.Insert["dir"L,ZARY,proc,DirRoutine,PLDefs.Unbound];
+[] _ P.Insert["display"L,ZARY,proc,DisplayRoutine,PLDefs.Unbound];
+[] _ P.Insert["divide"L,ZARY,proc,DivideRoutine,PLDefs.Unbound];
+[] _ P.Insert["edit"L,ZARY,proc,EditRoutine,PLDefs.Unbound];
+[] _ P.Insert["exec"L,ZARY,proc,ExecRoutine,PLDefs.Unbound];
+[] _ P.Insert["ident"L,ZARY,proc,IdentRoutine,PLDefs.Unbound];
+[] _ P.Insert["islist"L,ZARY,proc,IsListRoutine,PLDefs.Unbound];
+[] _ P.Insert["isnull"L,ZARY,proc,IsNullRoutine,PLDefs.Unbound];
+[] _ P.Insert["isstring"L,ZARY,proc,IsStringRoutine,PLDefs.Unbound];
+[] _ P.Insert["length"L,ZARY,proc,LengthRoutine,PLDefs.Unbound];
+[] _ P.Insert["lines"L,ZARY,proc,LinesRoutine,PLDefs.Unbound];
+[] _ P.Insert["quit"L,ZARY,proc,QuitRoutine,PLDefs.Unbound];
+[] _ P.Insert["stop"L,ZARY,proc,StopRoutine,PLDefs.Unbound];
+[] _ P.Insert["append"L,UNARY,proc,AppendRoutine,PLDefs.Unbound];
+END;
+
+ChopRoutine: PROCEDURE[s:Symbol,input,n2: Node] RETURNS[ans:Node] = BEGIN --/z
+-- zary
+rr: Register _ P.MRS[];
+ns: PLDefs.StreamRecord;
+str: STRING _ [2];
+r1, r2, r3, r4: Node _ NIL;
+P.R2[@r1, @r2]; P.R2[@r3, @r4];
+ans _ NIL;
+ns _ P.NewStream[input];
+P.R2[@ns.node,@ans];
+IF input.Type ~= STR THEN P.RErr["Input to chop must be a string"L];
+str.length _ 1;
+IF ns.node = NIL THEN
+	ans _ Nail
+ELSE
+	BEGIN
+	str[0] _ P.Item[@ns];
+	ans _ P.Alloc[[LIST,,LIST[
+			r1 _ P.MakeSTR[str],
+			r2 _ P.Alloc[[APPLY,,APPLY[
+					r3 _ P.ConvertStream[@ns],
+
+					r4 _ P.Alloc[[ZARY,,ZARY[s]]] -- chop --]]]]]];
+	END;
+P.RRS[rr];
+END;
+
+ConcRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[ans:Node] = BEGIN
+rr: Register _ P.MRS[];
+-- zary
+-- take a list and squish all its elements to return a single string.
+-- No punctuation or delimeters are added
+IF ~n1.Type = LIST THEN P.RErr["conc expects a list."L];
+ans _ MTSt;
+P.R[@ans];
+WHILE n1.listhead # NIL DO
+	IF P.ZEval[n1.listhead].Type ~= STR THEN P.RErr["conc expects a list of strings"L];
+	ans _ P.StringConcat[ans,n1.listhead]; --/z
+	n1 _ P.ZEval[n1.listtail]; --/z
+	ENDLOOP;
+P.RRS[rr];
+END;
+
+DeleteRoutine: PROCEDURE[sym:Symbol,name,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+fs: FileSystemDefs.FileSystem;
+fname: STRING _ [40];
+IF name.Type ~= STR THEN P.RErr["Delete expects a simple string as filename"L];
+P.MakeString[fname,name];
+fs _ FileSystemDefs.Login['a,NIL,NIL,NIL];
+FileSystemDefs.Delete[fs,fname];
+FileSystemDefs.Logout[fs];
+RETURN[Nail];
+END;
+
+DifferRoutine: PROCEDURE[s:Symbol,node,other: Node] RETURNS[ans:Node] = BEGIN
+-- unary
+n1,n2: Node;
+s1,s2: PLDefs.StreamRecord;
+rr: Register _ P.MRS[];
+IF node.Type ~= LIST OR P.LengthList[node] ~= 2 THEN P.RErr["differ expects a list of length 2"L];
+ans _ NIL;
+P.R[@ans];
+n1 _ P.ZEval[node.listhead]; --/z
+n2 _ P.ZEval[node.listtail.listhead]; --/z
+IF n1.Type ~= STR OR n2.Type ~= STR THEN P.RErr["Differ expects both list elements to be strings"L];
+s1 _ P.NewStream[n1];
+s2 _ P.NewStream[n2];
+P.R2[@s1.node,@s2.node];
+WHILE s1.node ~= NIL AND s2.node ~= NIL DO
+	IF P.Item[@s1] ~= P.Item[@s2] THEN EXIT;
+	ENDLOOP;
+ans _ P.Alloc[[LIST,,LIST[P.ConvertStream[@s2],Nail]]];
+ans _ P.Alloc[[LIST,,LIST[P.ConvertStream[@s1],ans]]];
+P.RRS[rr];
+END;
+
+DirRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[ans:Node] = BEGIN
+-- zary
+rr: Register _ P.MRS[];
+pans: POINTER TO Node;
+
+	AddName: PROCEDURE[p:POINTER,s: STRING] RETURNS[BOOLEAN] = BEGIN
+	s.length _ s.length - 1;
+	pans^ _ P.Alloc[[LIST,,LIST[P.MakeSTR[s],Nail]]];
+	pans _ @pans.listtail;
+	RETURN[FALSE];
+	END;
+
+ans _ Nail;
+P.R[@ans];
+pans _ @ans;
+
+DirectoryDefs.EnumerateDirectory[AddName];
+ans.Des.e _ TRUE;
+P.RRS[rr];
+END;
+
+DisplayRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+D2.Print[n1];
+RETURN[n1];
+END;
+
+DivideRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[res:Node] = BEGIN
+rr: Register _ P.MRS[];
+i,j,a,b: LONG INTEGER;
+-- zary
+IF n.Type ~= LIST OR P.LengthList[n] ~= 2 THEN P.RErr["Divide expects a list of length 2"L];
+  --/z  this expands out the list
+res _ NIL;
+P.R[@res];
+a _ P.MakeInteger[P.ZEval[n.listhead]];
+b _ P.MakeInteger[P.ZEval[n.listtail.listhead]];
+i _ a/b;
+j _ a - (i*b);
+res _ P.Alloc[[LIST,,LIST[P.MakeNUM[j],Nail]]];
+res _ P.Alloc[[LIST,,LIST[P.MakeNUM[i],res]]];
+P.RRS[rr];
+END;
+
+EditRoutine: PROCEDURE[sym:Symbol,str,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+s: STRING _ [PLDefs.sSize];
+IF str.Type ~= STR THEN P.RErr["Input to Edit must be a string"L];
+P.MakeString[s,str];
+Editor[s];
+-- no return
+RETURN[Nail];
+END;
+
+Editor: PROCEDURE[edfile: STRING] = BEGIN
+str: STRING _ [600];
+t: Node _ NIL;
+rr: Register _ P.MRS[];
+P.R[@t];
+D2.WriteToString[str];
+D2.WF2["Bravo/n %s;poplar $%s'*n"L,edfile,edfile];
+[] _ D2.SetWriteProcedure[D2.MyWriteProcedure];
+t _ P.MakeSTR[str];
+WriteRem[t];
+ImageDefs.StopMesa[];
+END;
+
+ExecRoutine: PROCEDURE[sym:Symbol,str,n2: Node] RETURNS[Node] = BEGIN
+s: STRING _ [PLDefs.sSize];
+n: Node _ NIL;
+rr: Register _ P.MRS[];
+-- zary
+IF str.Type ~= STR THEN P.RErr["Exec routine takes a string as argument"L];
+StringDefs.AppendString[s,";RunMesa PoplarCheckPoint.Image$"L];
+StringDefs.AppendChar[s,IODefs.CR];
+n _ P.MakeSTR[s];
+P.R[@n];
+n _ P.StringConcat[str,n];
+WriteRem[str];
+IF ~ImageDefs.MakeCheckPoint["PoplarCheckPoint.Image$"L] THEN
+	ImageDefs.StopMesa[];
+P.RRS[rr];
+RETURN[Nail];
+END;
+
+IdentRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+
+RETURN[n1];
+END;
+
+IsListRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+RETURN[IF n.Type = LIST THEN n ELSE Fail];
+END;
+
+IsNullRoutine: PROCEDURE[sym:Symbol,list,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+RETURN[IF list.Type = LIST AND list.listhead = NIL THEN list ELSE Fail];
+END;
+
+IsStringRoutine: PROCEDURE[sym:Symbol,n,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+RETURN[IF n ~= NIL AND n.Type = STR THEN n ELSE Fail];
+END;
+
+LengthRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[ans:Node] = BEGIN
+-- zary
+IF n1.Type = STR THEN BEGIN
+	RETURN[P.MakeNUM[VM.Cardinal[P.Length[n1]]]];
+	END;
+IF n1.Type = LIST THEN RETURN[P.MakeNUM[P.LengthList[n1]]];
+P.RErr["Can only take length of strings and lists."L];
+END;
+
+LinesRoutine: PROCEDURE[sym:Symbol,input,n2: Node] RETURNS[ans:Node] = BEGIN --/z
+-- zary
+rr: Register _ P.MRS[];
+r1, r2, r3, r4: Node _ NIL;
+s,a: PLDefs.StreamRecord;
+i: CARDINAL;
+IF input.Type ~= STR THEN P.RErr["Lines expects a string as input"L];
+P.R2[@r1,@r2]; P.R2[@r3, @r4];
+s _ P.NewStream[input];
+ans _ Nail;
+P.R2[@ans,@s.node];
+i _ 0;
+a _ s;
+DO
+	IF s.node = NIL THEN GOTO StringEnd;
+	i _ i + 1;
+	IF P.Item[@s] = IODefs.CR THEN GOTO CRFound;
+	REPEAT
+		StringEnd =>
+			ans _ P.Alloc[[LIST,,LIST[P.SubStringStream[@a,0,i],Nail]]];
+		CRFound =>
+			BEGIN
+			ans _ P.Alloc[[LIST,,LIST[
+					r1 _ P.SubStringStream[@a,0,i],
+					r2 _ P.Alloc[[APPLY,,APPLY[
+							r3 _ P.ConvertStream[@s],
+							r4 _ P.Alloc[[ZARY,,ZARY[sym]]] -- lines --]]]]]];
+			END;
+	ENDLOOP;
+ans.Des.e _ TRUE;
+P.RRS[rr];
+END;
+
+QuitRoutine: PROCEDURE[sym:Symbol,str,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+s: STRING _ [PLDefs.sSize];
+n: Node;
+rr: Register _ P.MRS[];
+IF str.Type ~= STR THEN P.RErr["Input to Quit must be a string"L];
+StringDefs.AppendChar[s,IODefs.CR];
+n _ P.MakeSTR[s];
+
+P.R[@n];
+n _ P.StringConcat[str,n];
+WriteRem[n];
+ImageDefs.StopMesa[];
+RETURN[NIL]; -- pace compiler
+END;
+
+StopRoutine: PROCEDURE[sym:Symbol,str,n2: Node] RETURNS[Node] = BEGIN
+ImageDefs.StopMesa[];
+RETURN[NIL];-- pace compiler
+END;
+
+WriteRem: PROCEDURE[str: Node] = BEGIN
+rr: Register _ P.MRS[];
+n: Node;
+n _ P.MakeSTR["rem.cm"L];
+P.R[@n];
+[] _ AppendRoutine[NIL,str,n];
+P.RRS[rr];
+END;
+
+AppendRoutine: PROCEDURE[s:Symbol,input,name: Node] RETURNS[Node] = BEGIN
+-- unary
+fname: STRING _ [100];
+ns: PLDefs.StreamRecord;
+rr: Register;
+end: LONG INTEGER;
+fh: VMDefs.FileIndex;
+IF input.Type ~= STR THEN P.RErr["Input to append routine must be string"L];
+IF name.Type ~= STR THEN P.RErr["Filename for append routine must be string"L];
+IF P.Length[name] >= 100 THEN P.RErr["File name too long (>100)"L];
+P.MakeString[fname,name];
+[fh, end] _ VM.OpenRW[fname];
+ns _ P.NewStream[input];
+rr _ P.MRS[];
+P.R[@ns.node];
+WHILE ns.node ~= NIL DO
+	VM.SetSChar[end, fh, P.Item[@ns]];
+	end_end + 1
+	ENDLOOP;
+VM.CloseRW[fh, end];
+P.RRS[rr];
+RETURN[Nail];
+END;
+
+[Fail,MTSt,Nail] _ P.GetSpecialNodes[];
+END.
+

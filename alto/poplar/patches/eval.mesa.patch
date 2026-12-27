@@ -1,0 +1,22 @@
+--- eval.mesa
++++ eval.mesa
+@@ -375,7 +375,7 @@
+ TILDE => -- "~E"
+ 	BEGIN
+ 	ans _ Eval[n.not,env];
+-	ans _ IF ans Type=FAIL THEN MTSt ELSE Fail;
++	ans _ IF ans.Type=FAIL THEN MTSt ELSE Fail;
+ 	END;
+ PROG => -- "E1; E2"
+ 	BEGIN
+@@ -699,9 +699,7 @@
+ 					DO
+ 					s1 _ s;
+ 					tans _ M2[p.seqof, discarding, env !
+-						HolePassed => BEGIN holeString.Des.e _ TRUE; RESUME END]; -- The
+-						user probably didn't mean to put "..." at the end of a seq, but what can we
+-						do?
++						HolePassed => BEGIN holeString.Des.e _ TRUE; RESUME END]; -- The user probably didn't mean to put "..." at the end of a seq, but what can we do?
+ 					IF tans.Type=FAIL THEN BEGIN s _ s1; EXIT END;
+ 					IF discarding THEN ans _ MTSt
+ 					ELSE IF pans^.Type=FAIL THEN pans^ _ tans

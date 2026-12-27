@@ -1,0 +1,202 @@
+-- PLDefs.Mesa Last edited by Morris October 26, 1978  5:42 PM
+-- modified by Wadler for lazy eval, 7/6/79
+DIRECTORY
+FileSystemDefs: FROM "FileSystemDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+ControlDefs: FROM "controldefs";
+
+PLDefs: DEFINITIONS = BEGIN
+TokType: TYPE = {ZERO,LP,RP,LB,RB,COMMA,EOF, SEP,LC,RC,COLON,
+HOLE,DIV,STR,ID,RARR,ASS,PROG,FCN,SEQOF,OPT, DELETE,SEQOFC,MAPPLY, UNARY,PLUS,MINUS,ZARY,
+GOBBLE,PFUNC,TILDE,PALT,PFUNC1, SEQUENCE,CATL,WILD,FAIL,ITER,SCREEN,EQUAL};
+NodeType: TYPE = {ZERO,ID,STR,HOLE,LIST,CAT,MATCH,APPLY,FCN, ASS, PROG,FAIL,SEQOF,OPT,  SEQOFC, DELETE,
+MAPPLY,
+UNARY,PLUS,MINUS,ZARY,GOBBLE,PFUNC,PALT,PFUNC1, SEQUENCE, CATL,WILD,PATTERN,ITER,TILDE,EQUAL, ENV,
+CLOSURE,UNDEFINED};
+SType: TYPE = {zero,unk,string,proc,patproc};
+
+Node: TYPE = POINTER TO NodeRecord;
+pNode: TYPE = POINTER TO Node;
+NodeRecord: TYPE = MACHINE DEPENDENT RECORD[
+	Type: NodeType,
+	Des: DesRecord,
+	Var: SELECT OVERLAID NodeType FROM
+	-- base
+	ID => [name: Symbol],
+	STR => [str: StringRecord],
+	ZARY => [zary: Symbol],
+	PFUNC => [pfunc: Symbol],
+	FAIL, WILD, HOLE,UNDEFINED => NULL,
+	-- inductive
+	UNARY => [unary: Symbol, uexp: Node],
+	PFUNC1 => [pfunc1: Symbol, pexp: Node],
+	LIST =>	[listhead,listtail: Node],
+	CAT,CATL,EQUAL => [left,right: Node],
+	MATCH => [div,patt: Node], -- actually >, for historical reasons
+	PALT => [alt1,alt2: Node],	-- alt1, alt2 = lists
+	APPLY, MAPPLY, GOBBLE, ITER => [object,target: Node],
+	FCN => [parms,fcn: Node],
+	ASS => [lhs,rhs: Node],
+	PROG => [prog1,prog2: Node],
+	SEQOF, SEQOFC =>	[seqof: Node],
+	OPT => [opt: Node],
+	SEQUENCE => [from,to: Node],
+	DELETE => [delete: Node],
+	PLUS,MINUS => [arg1,arg2: Node],
+	PATTERN=> [pattern:Node],
+	TILDE =>	[not:  Node],
+	ENV => [val, next: Node],
+	CLOSURE => [exp, env: Node],
+	ENDCASE
+	];
+
+Symbol: TYPE = POINTER TO SymbolRecord;
+SymbolRecord: TYPE = RECORD[
+	name: STRING,
+	tok: TokType,
+	type: SType,
+	var: SELECT OVERLAID SType FROM
+	zero,unk,string => [val:Node],
+	proc =>	[proc: PROCEDURE[Symbol,Node,Node] RETURNS[Node]],
+	patproc =>	[patproc: PROCEDURE[Symbol,Stream,Node] RETURNS[Node]],
+	ENDCASE
+	];
+StringType: TYPE = {simp,cat};
+String: TYPE = POINTER TO StringRecord;
+StringRecord: TYPE = RECORD[
+	var: SELECT OVERLAID StringType FROM
+	simp => [start,length: CARDINAL],
+	cat => [n1,n2: Node],
+	ENDCASE
+	];
+
+DesRecord: TYPE = RECORD[
+	g: BOOLEAN,	-- mark bit for garbage collector
+	e: BOOLEAN,	-- if TRUE, this node has been eval'ed
+	s: StringType,	-- if STR, which type
+	b: BOOLEAN,	-- if TRUE, this STR has been balanced,
+	fi: FileIndex	-- if type = simp (0 is default)
+	];
+FileIndex: TYPE = [0..64);
+
+Register: TYPE = CARDINAL;
+Stream: TYPE = POINTER TO StreamRecord;
+SBSize: CARDINAL = 40;
+StreamRecord: TYPE = RECORD[
+	 -- this can be loopholed into string
+	len: CARDINAL, -- no. of good characters in buff
+	cp: CARDINAL,
+	     -- next character avail in buff (cp = len => empty)
+	buff: PACKED ARRAY [0..SBSize) OF CHARACTER,
+	node: Node, -- source string (NIL<=>empty)
+	posn: CARDINAL -- next char in source string
+	-- if node is a cat then it is right linear and left most sub-string is of length greater than posn.
+	];
+	-- the buffer is redundant, because its characters can also be found in the len characters starting at posn.
+--
+NumLines: CARDINAL = 35;
+NumPages: CARDINAL = 35;
+sSize: CARDINAL = 500;
+Unbound: UNSPECIFIED = ControlDefs.ControlLinkTag[unbound];
+cdebug: BOOLEAN = FALSE;
+--
+
+PBug: SIGNAL[est: STRING];
+SErr: SIGNAL[est: STRING];
+RErr: SIGNAL[est: STRING];
+EndDisplay: SIGNAL;
+Interrupt: SIGNAL;
+--
+--
+-- defined in pl.mesa
+IsDebug: PROCEDURE RETURNS[BOOLEAN];
+Fixup: PROCEDURE[Node] RETURNS[Node];
+--
+-- defined in parse.mesa
+ParseSetup: PROCEDURE;
+Dist: PROCEDURE[Node] RETURNS[Node];
+ErrorMsg: PROCEDURE[STRING,STRING];
+ErrorMsg1: PROCEDURE[STRING,UNSPECIFIED];
+SetCurrentNode: PROCEDURE[Node];
+--
+-- defined in eval.mesa
+Eval: PROCEDURE[Node,Node] RETURNS[Node];
+ZEval: PROCEDURE[Node] RETURNS[Node];
+Map: PROCEDURE[Node,PROCEDURE[Node]] ;
+LengthList: PROCEDURE[Node] RETURNS[CARDINAL];
+--
+-- defined in sup.mesa
+SupSetup: PROCEDURE;
+SupReset: PROCEDURE;
+
+-- defined in Route2.mesa
+WriteRoutine: PROCEDURE[Symbol,Node,Node] RETURNS[Node];
+
+-- defined in string.mesa
+StringSetup: PROCEDURE;
+StringCleanup: PROCEDURE;
+MakeString: PROCEDURE[STRING,Node];
+MakeSTR: PROCEDURE[STRING] RETURNS[Node];
+Coerce: PROCEDURE[Node] RETURNS[Node];
+MakeNUM: PROCEDURE[LONG INTEGER] RETURNS [Node];
+MakeInteger: PROCEDURE[Node] RETURNS [LONG INTEGER];
+StringConcat: PROCEDURE[Node,Node] RETURNS [Node];
+LayOutBits: PROCEDURE[Node];
+
+DoTransfer: PROCEDURE;
+Transfer: PROCEDURE[Node];
+StringDebugging: PROCEDURE;
+StringGC: PROCEDURE;
+EndStringGC: PROCEDURE;
+GetSin: PROCEDURE RETURNS[CARDINAL];
+FileRoutine: PROCEDURE[Symbol,Node,Node] RETURNS[Node];
+Sub: PROCEDURE[Node,LONG INTEGER] RETURNS[CHARACTER];
+SubString: PROCEDURE[Node,LONG INTEGER,LONG INTEGER] RETURNS [Node];
+NewStream: PROCEDURE[Node] RETURNS[StreamRecord];
+Item: PROCEDURE[Stream] RETURNS[CHARACTER];
+
+-- defined in store.mesa
+Alloc:PROCEDURE [NodeRecord] RETURNS [Node];
+FreeTree: PROCEDURE[Node];
+CheckNode: PROCEDURE[Node];
+IndexNode: PROCEDURE[Node] RETURNS[CARDINAL];
+Insert: PROCEDURE[STRING,TokType,PLDefs.SType,
+	PROCEDURE[Symbol,Node,Node] RETURNS[Node],
+	PROCEDURE[Symbol,Stream,Node] RETURNS[Node]]
+	RETURNS[Symbol];
+Lookup: PROCEDURE[STRING] RETURNS[Symbol];
+ResetCursor: PROCEDURE;
+StoreSetup: PROCEDURE;
+StoreReset: PROCEDURE;
+StoreCleanup: PROCEDURE;
+MRS: PROCEDURE RETURNS[Register];
+RRS: PROCEDURE[Register];
+R: PROCEDURE[pNode];
+R2: PROCEDURE[pNode,pNode];
+R3: PROCEDURE[pNode,pNode,pNode];
+IgnoreRRS: PROCEDURE;
+CopyTree: PROCEDURE[Node] RETURNS[Node];
+Preorder: PROCEDURE[Node,PROCEDURE[Node] RETURNS[BOOLEAN]];
+Postorder: PROCEDURE[Node,PROCEDURE[Node] RETURNS[BOOLEAN]];
+SnapShot: PROCEDURE;
+GarbageRoutine: PROCEDURE[Symbol,Node,Node] RETURNS[Node];
+GetSpecialNodes: PROCEDURE RETURNS[Node,Node,Node];
+ParseTree: PROCEDURE[Node];
+GetCore: PROCEDURE[CARDINAL] RETURNS[POINTER];
+
+-- defined in stat.mesa
+StatSetup: PROCEDURE;
+Empty: PROCEDURE[Node] RETURNS [BOOLEAN];
+Length: PROCEDURE[Node] RETURNS[LONG INTEGER];
+Skip: PROCEDURE[Node,LONG INTEGER];
+LinearSTR: PROCEDURE[Node] RETURNS[Node,LONG INTEGER];
+Detail: PROCEDURE[Node];
+FixRep: PROCEDURE[Node] RETURNS[Node];
+SubStream: PROCEDURE[Stream,LONG INTEGER] RETURNS[CHARACTER];
+SkipStream: PROCEDURE[Stream,LONG INTEGER];
+LengthStream: PROCEDURE[Stream] RETURNS[LONG INTEGER];
+ConvertStream: PROCEDURE[Stream] RETURNS[Node];
+SubStringStream: PROCEDURE[Stream,LONG INTEGER,LONG INTEGER] RETURNS [Node];
+
+END.
+

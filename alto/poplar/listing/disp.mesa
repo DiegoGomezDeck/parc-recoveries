@@ -1,0 +1,444 @@
+-- modified by Wadler for lazy eval, 7/13/79
+DIRECTORY
+DispDefs: FROM "DispDefs",
+PLDefs: FROM "PLDefs",
+ImageDefs: FROM "ImageDefs",
+InlineDefs: FROM "InlineDefs",
+IODefs: FROM "IODefs",
+MiscDefs: FROM "miscdefs",
+AltoFileDefs: FROM "AltoFileDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+StreamDefs: FROM "StreamDefs",
+SystemDefs: FROM "SystemDefs",
+StringDefs: FROM "StringDefs",
+SegmentDefs: FROM "SegmentDefs";
+
+disp: PROGRAM IMPORTS IODefs, P:PLDefs EXPORTS DispDefs = BEGIN
+--
+TokType: TYPE = PLDefs.TokType;
+NodeType: TYPE = PLDefs.NodeType;
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Register: TYPE = PLDefs.Register;
+String: TYPE = PLDefs.String;
+Stream: TYPE = PLDefs.Stream;
+cdebug: BOOLEAN = PLDefs.cdebug;
+CR: CHARACTER = IODefs.CR;
+WP: TYPE = PROCEDURE[CHARACTER];
+--
+WC: WP;
+charCount: CARDINAL _ 0;
+DispCnt: INTEGER _ 0;
+AskEnd: BOOLEAN _ TRUE;
+ConfirmChar: CHARACTER;
+LineLength: CARDINAL = 60;
+MoreFlag: BOOLEAN;
+
+Precedence: TYPE = [0..256);
+Operator: ARRAY NodeType OF STRING;
+
+CharsPerLine: CARDINAL = 72;
+cIn: CARDINAL; -- current indentation of the line to be printed;
+cPos: CARDINAL; -- current character position;
+broken: [0..1]; -- 1 iff lines at current indentation should be put on multiple lines
+Line: ARRAY [0..CharsPerLine) OF RECORD[break: BOOLEAN, indent: [0..128), c: CHARACTER];
+-- Invariant:
+	-- Line[0...cIn).c = SP
+	-- For i in [cIn...cPos)Line[i].c contains characters
+	-- If Line[i].break then we can start a new line there indented by Line[i].indent.  This indent value us always greater than cIn.
+	-- cPos < CharsPerLine (i.e. we empty immediately when full)
+
+ClearLine: PUBLIC PROCEDURE = BEGIN
+END;
+
+ClearScreen: PUBLIC PROCEDURE = BEGIN
+charCount _ DispCnt _ 0;
+END;
+
+Confirm: PUBLIC PROCEDURE RETURNS [BOOLEAN]=
+         BEGIN
+           DO
+	ConfirmChar _ IODefs.ReadChar[];
+	SELECT ConfirmChar FROM
+	         'Y, 'y, IODefs.CR, '& => BEGIN IODefs.WriteString[" Yes."]; RETURN[TRUE]; END;
+	         'N, 'n, IODefs.DEL => BEGIN IODefs.WriteString[" No."]; RETURN[FALSE]; END;
+	         ENDCASE => IODefs.WriteString[" ??  "];
+	ENDLOOP;
+         END;
+
+DispReset: PUBLIC PROCEDURE = BEGIN
+DispCnt _ 0;
+
+AskEnd _ TRUE;
+MoreFlag _ TRUE;
+WC _ MyWriteProcedure;
+END;
+
+DispSetup: PUBLIC PROCEDURE = BEGIN
+DispReset[];
+[] _ P.Insert["print"L,ZARY,proc,PrintRoutine,PLDefs.Unbound];
+END;
+
+MyWriteProcedure: PUBLIC PROCEDURE[c: CHARACTER] = BEGIN
+b: BOOLEAN;
+IODefs.WriteChar[c];
+charCount _ IF c=IODefs.CR THEN 0 ELSE charCount+1;
+IF ~(charCount>CharsPerLine OR c = IODefs.CR) OR ~AskEnd THEN RETURN;
+charCount _ 0;
+DispCnt _ DispCnt + 1;
+IF DispCnt >= PLDefs.NumLines - 5 THEN BEGIN
+	IF MoreFlag THEN BEGIN
+		DispCnt _ 0;
+		IODefs.WriteChar[IODefs.CR];
+		IODefs.WriteString["More? "];
+		b _ Confirm[];
+		IF ConfirmChar = '& THEN AskEnd _ FALSE;
+		IF ~b THEN BEGIN
+			IODefs.WriteChar[IODefs.CR];
+			P.EndDisplay;
+			END;
+		ClearLine[];
+		END
+	ELSE BEGIN
+		IODefs.WriteChar[IODefs.CR];
+		IODefs.WriteLine[" ... more ..."];
+		P.EndDisplay;
+		END;
+	END;
+END;
+
+NL: PROCEDURE[i: CARDINAL] =
+	BEGIN
+	IF i<cIn+broken THEN -- flush out line
+		BEGIN j: CARDINAL;
+		FOR j IN [0..cPos)
+			DO
+			WC[Line[j].c];
+			Line[j]_[FALSE,,' ];
+			ENDLOOP;
+		WC[CR];
+		IF i<cIn THEN broken _ 0;
+		cIn  _ cPos _ i;
+		END
+	ELSE BEGIN
+		Line[cPos].break _ TRUE;
+		Line[cPos].indent _ i;
+		END;
+	END;
+
+PC: PROCEDURE[c: CHARACTER] = BEGIN
+	Line[cPos].c _ c;
+	cPos _ cPos + 1;
+	IF cPos=CharsPerLine THEN -- Time to flush line
+		BEGIN
+		i, j, k, l: CARDINAL;
+		mindent: CARDINAL _ 77777B;
+		FOR i IN [cIn+1 ..CharsPerLine) DO
+			IF Line[i].break AND Line[i].indent<mindent THEN
+			mindent _ Line[i].indent;
+			ENDLOOP;
+		FOR i _ 0, i+1 UNTIL
+				i>cIn AND Line[i].break AND Line[i].indent=mindent OR i=CharsPerLine
+			DO
+			WC[Line[i].c]
+
+			ENDLOOP;
+		WC[CR];
+		IF mindent=77777B THEN cPos _ cIn
+		ELSE BEGIN
+			-- We're now at greater indentation than before
+			--Add blanks
+			FOR j IN [cIn..mindent) DO
+				Line[j] _ [FALSE,,' ]; ENDLOOP;
+			j _ cIn _ mindent;
+			-- shift characters to the left
+			k _ i;
+				DO
+				Line[j] _ Line[k];
+				j _ j+1;
+				k _ k+1;
+				IF k=CharsPerLine THEN EXIT;
+				IF Line[k].break AND Line[k].indent=cIn THEN
+					BEGIN -- flush again
+					FOR l IN [0..j)
+						DO
+						WC[Line[l].c]
+						ENDLOOP;
+					WC[CR];
+					j _ cIn;
+					END;
+				ENDLOOP;
+			cPos _ j;
+			broken _ 1;
+			END;
+		FOR i IN [cPos..CharsPerLine) DO
+			Line[i].break _ FALSE ENDLOOP;
+		END;
+	END;
+
+Print: PUBLIC PROCEDURE[n: Node] = BEGIN
+BEGIN ENABLE P.EndDisplay => CONTINUE;
+i: CARDINAL;
+	cIn _ cPos _ broken _ 0;
+	FOR i IN [0..CharsPerLine) DO
+		Line[i].break _ FALSE;
+		ENDLOOP;
+PrintExp[n,0,0,0,FALSE];broken _ 1;NL[0];
+END;
+END;
+
+PrintExp: PROCEDURE[n: Node,in: CARDINAL,lp,rp: Precedence, de: BOOLEAN] = BEGIN --/z
+-- This routine never calls Alloc (except in ZEval)
+-- de is true when inside a closure, so Dont Eval lists
+DO -- to eliminate tail recursion
+IF n = NIL THEN PS["NIL(error)"]
+ELSE SELECT n.Type FROM
+FAIL, WILD, HOLE => PS[Operator[n.Type]];
+STR =>
+	BEGIN
+	-- No Allocs done in here, by called procedures either!
+	ns, ns1: PLDefs.StreamRecord;
+	ns _ P.NewStream[n];
+	ns1 _ ns;
+	WHILE ns1.node ~= NIL DO
+		IF P.Item[@ns1] NOT IN ['0..'9] THEN GOTO NonNum;
+		REPEAT
+		NonNum =>
+			BEGIN
+			PC['"];
+			WHILE ns.node ~= NIL DO
+				BEGIN
+				c: CHARACTER = P.Item[@ns];
+				SELECT c FROM
+				'", '^ => BEGIN PC['^]; PC[c] END;
+				36C => PS["^036"];
+				IODefs.DEL => PS["^177"];
+
+				IN [' ..IODefs.DEL) => PC[c];
+				ENDCASE => BEGIN
+					PC['^]; PC[c+100B];
+					END;
+				END;
+				ENDLOOP;
+			PC['"];
+			END;
+		FINISHED =>
+			IF ns.node=NIL OR ns.node.str.length=0 THEN
+				BEGIN PC['"]; PC['"] END
+			ELSE WHILE ns.node ~= NIL DO
+				PC[P.Item[@ns]];
+				ENDLOOP;
+		ENDLOOP;
+	END;
+CLOSURE =>
+	BEGIN
+	IF n.env=NIL THEN
+		PrintExp[n.exp,in,0,0,TRUE] --/z
+	ELSE
+		BEGIN
+		PC['(];
+		in _ in+1;
+		PrintExp[n.exp,in,0,0,TRUE]; --/z
+		NL[in];
+		PS[" where "];
+		n _ n.env;
+		UNTIL n=NIL DO
+			PS[n.val.unary.name];
+			PC['=];
+			PrintExp[n.val.uexp,in,0,0,de]; NL[in];
+			n _ n.next;
+			IF n#NIL THEN PS[" and "]
+			ENDLOOP;
+		PC[')];
+		END;
+	END;
+ID, ZARY, PFUNC => PS[n.name.name];
+PATTERN => BEGIN
+	PC['{]; PrintExp[n.pattern,in+1,0,0,de]; PC['}]
+	END;
+LIST =>
+	IF n.listhead=NIL THEN PS["[]"]
+	ELSE
+		BEGIN
+		PC['[];
+		DO
+			PrintExp[(IF de THEN n.listhead ELSE P.ZEval[n.listhead]),in+1,0,0,de]; --/z
+			n _ (IF de THEN n.listtail ELSE P.ZEval[n.listtail]); --/z
+			IF n.Type ~= LIST THEN
+				IF de THEN --/z
+					BEGIN
+					PC['.]; NL[in+1];
+					PrintExp[n,in+1,0,0,de];
+					EXIT;
+					END
+				ELSE
+					BEGIN
+					PS["TRASHED LIST TAIL!!!"];
+					EXIT
+					END;
+			IF n.listhead = NIL THEN EXIT;
+			PC[',]; NL[in+1];
+			ENDLOOP;
+		PC[']];
+		END;
+PFUNC1, UNARY =>
+	IF rp>12 THEN
+		BEGIN
+		PC['(];
+
+		PS[n.pfunc1.name];
+		PC[' ];
+		NL[in+1];
+		PrintExp[n.pexp,in+1,12, 0,de];
+		PC[')];
+		END
+	ELSE
+		BEGIN
+		PS[n.pfunc1.name];
+		PC[' ];
+		NL[in];
+		n_n.pexp;
+		lp _ 12;
+		LOOP;
+		END;
+TILDE =>
+	IF rp>12 THEN
+		BEGIN
+		PS["(~"];NL[in+1];
+		PrintExp[n.not,in+1,12, 0,de];
+		PC[')];
+		END
+	ELSE
+		BEGIN
+		PC['~];NL[in];
+		n_n.not;
+		lp _ 12;
+		LOOP;
+		END;
+FCN =>
+	BEGIN
+	IF lp>16 OR 0<rp THEN
+		BEGIN
+		PC['(];
+		PrintExp[n.left,in+1,0,16,de];
+		PS[": "];
+		NL[in+1];
+		PrintExp[n.right,in+1,0, 0,de];
+		PC[')];
+		END
+	ELSE BEGIN
+		PrintExp[n.left,in,lp,16,de];
+		PS[": "];
+		NL[in];
+		n _ n.right;
+		lp _ 0;
+		LOOP;
+		END;
+	END;
+CAT, CATL, MATCH, PALT, APPLY, MAPPLY, GOBBLE, ITER, ASS, PROG, PLUS, MINUS, SEQUENCE,EQUAL =>
+	BEGIN
+	lprec, rprec: Precedence;
+	SELECT n.Type FROM
+		PROG => BEGIN lprec_2; rprec _ 2 END;
+		ASS => BEGIN lprec_16; rprec _ 4 END;
+		PALT => BEGIN lprec_6; rprec _ 6 END;
+		MATCH => BEGIN lprec_8; rprec _ 8 END;
+		ENDCASE => BEGIN lprec_10; rprec _ 11 END;
+	IF lp>lprec OR rprec<rp THEN
+		BEGIN
+		PC['(];
+		PrintExp[n.left,in+1,0,lprec,de];
+		NL[in+1];
+		PS[Operator[n.Type]];
+		IF n.Type=PALT OR n.Type=MATCH THEN in _ in+1;
+		PrintExp[n.right,in+1,rprec, 0, de];
+		PC[')];
+		END
+	ELSE BEGIN
+		PrintExp[n.left,in,lp,lprec,de];
+		NL[in];
+		PS[Operator[n.Type]];
+
+		IF n.Type=PALT OR n.Type=MATCH THEN in _ in+1;
+		n _ n.right;
+		lp _ rprec;
+		LOOP;
+		END;
+	END;
+OPT, DELETE, SEQOF, SEQOFC =>
+	BEGIN
+	PrintExp[n.opt,in,lp, 14, de];
+	PS[Operator[n.Type]];
+	END;
+ENDCASE => BEGIN
+	PS["TRASHED NODE!!! Type= "];
+	PC[LOOPHOLE[n.Type]];
+	END;
+RETURN;
+ENDLOOP;
+END;
+
+PrintRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+-- print on terminal the entire incoming string, as is
+-- must be string coming in
+IF n1.Type ~= STR THEN P.RErr["print requires a string as input"L];
+PrintString[n1];
+RETURN[n1];
+END;
+
+PrintString: PUBLIC PROCEDURE[s: Node] = BEGIN
+	ns: PLDefs.StreamRecord;
+	ns _ P.NewStream[s];
+	WHILE ns.node ~= NIL DO WC[P.Item[@ns]]; ENDLOOP;
+END;
+
+PS: PROCEDURE[s: STRING] = BEGIN
+i: CARDINAL;
+FOR i IN [0..s.length) DO PC[s[i]] ENDLOOP;
+END;
+
+SetWriteProcedure: PUBLIC PROCEDURE[p: WP] RETURNS [old: WP]
+= BEGIN
+	old _ WC;
+	WC _ p;
+	END;
+
+ToggleAllPrint: PUBLIC PROCEDURE RETURNS[BOOLEAN] = BEGIN
+RETURN[TRUE];
+END;
+
+ToggleMore: PUBLIC PROCEDURE RETURNS[BOOLEAN] = BEGIN
+RETURN[MoreFlag _ ~MoreFlag];
+END;
+
+t: NodeType;
+FOR t IN NodeType DO Operator[t] _ "???" ENDLOOP;
+Operator[HOLE] _ "...";
+Operator[CAT] _ "  ";
+Operator[FAIL] _ "fail";
+Operator[WILD] _ "#";
+Operator[CATL] _ ",,";
+Operator[EQUAL] _ "=";
+Operator[MATCH] _ ">";
+Operator[PALT] _ "| ";
+Operator[APPLY] _ "/";
+Operator[MAPPLY] _ "//";
+Operator[GOBBLE] _ "///";
+Operator[ITER] _ "%%";
+Operator[FCN] _ ":";
+Operator[ASS] _ "_";
+Operator[PROG] _ ";";
+
+Operator[SEQOF] _ "!";
+Operator[SEQOFC] _ ",!";
+Operator[DELETE] _ "*";
+Operator[PLUS] _ "+";
+Operator[MINUS] _ "-";
+Operator[TILDE] _ "~";
+Operator[SEQUENCE] _ "--";
+Operator[OPT] _ "?";
+
+END.
+

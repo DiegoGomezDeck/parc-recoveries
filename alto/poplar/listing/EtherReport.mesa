@@ -1,0 +1,222 @@
+DIRECTORY
+EtherReportDefs: FROM "EtherReportDefs",
+NovaOps: FROM "NovaOps",
+TimeDefs: FROM "TimeDefs",
+InlineDefs: FROM "InlineDefs";
+
+EtherReport: PROGRAM IMPORTS TimeDefs, InlineDefs, NovaOps
+           EXPORTS EtherReportDefs =
+BEGIN
+-- Report events in common format to logging host. Copied from bcpl version
+
+-- Last modified May 11, 1979  6:02 PM
+
+-- This source file is intended to be self-contained not requiring
+-- any declarations files - hence if Pup definitions change, this
+-- file will need to be changed as well.
+
+-- Standard Pup definitions:
+
+Byte: TYPE = [0..256);
+Socket: TYPE = EtherReportDefs.Socket;
+Port: TYPE = EtherReportDefs.Port;
+NetAddress: TYPE = RECORD[net, host: Byte];
+PackedTime: TYPE = num InlineDefs.LongNumber;
+
+EtherPup: TYPE = POINTER TO EtherPupRecord;
+EtherPupRecord: TYPE = RECORD
+	[
+	eDest: Byte,
+	eSrc: Byte,
+	eType: WORD,	-- 1000B => Pup
+	-- the Pup begins here, stuff above is Ethernet encapsulation
+	length: WORD,	-- Bytes of pup contents
+	transport: Byte,
+	type: Byte,
+	id: Socket,
+	dPort: Port,
+	sPort: Port,
+	contents: ARRAY [0..300-pupOvWords) OF WORD,
+	checksum: WORD	-- position varies, follows contents
+	];
+pupOvBytes: CARDINAL = 22;	-- Pup header overhead
+pupOvWords: CARDINAL = pupOvBytes/2;
+
+ptEventReport: CARDINAL = 240B;	-- Event Report
+ptEventReply: CARDINAL = 241B;	-- Event Report Reply
+
+ptRouteRequest: CARDINAL = 200B;	-- Routing table info request
+ptRouteReply: CARDINAL = 201B;
+
+socketRouteInfo: Socket = [0,2];	-- Well known socket
+
+RTC:POINTER TO CARDINAL=LOOPHOLE[430B];--Real Time Clock
+
+-- Ether definitions
+etherPup: CARDINAL = 1000B;	-- Ethernet type = Pup
+etherOvWords: CARDINAL = 2;	-- Ether encapsulation overhead
+
+ePLoc: POINTER TO CARDINAL= LOOPHOLE[600B];-- Post location
+eBLoc: POINTER TO CARDINAL = LOOPHOLE[601B];-- Interrupts
+eLLoc: POINTER TO CARDINAL=LOOPHOLE[603B];-- Load location
+eICLoc: POINTER TO CARDINAL= LOOPHOLE[604B];-- Input count
+eIPLoc: POINTER TO EtherPup = LOOPHOLE[605B];	-- Input
+eOCLoc:POINTER TO CARDINAL=LOOPHOLE[606B];--Output count
+eOPLoc: POINTER TO EtherPup = LOOPHOLE[607B];-- Output
+eHLoc: POINTER TO Byte = LOOPHOLE[610B];-- Host address
+
+etherReset: CARDINAL = 3;	-- interface SIO command bits
+etherInput: CARDINAL = 2;
+etherOutput: CARDINAL = 1;
+
+Report: PUBLIC PROCEDURE[
+	eventPort: Port,
+	eventV: POINTER TO ARRAY[0..1) OF WORD,--  event
+	eventVLength: CARDINAL
+	] RETURNS [EtherReportDefs.Result] =
+BEGIN
+retryCount: CARDINAL = 3;
+timeOut: CARDINAL = 3*27;
+try: CARDINAL;
+r: INTEGER;
+t: NetAddress = StartIO[0];	-- Find my serial number
+buf: EtherPupRecord;	-- Packets live here
+origTime: PackedTime _ LOOPHOLE[TimeDefs.CurrentDayTime[]];
+id: Socket = [origTime.highbits, origTime.lowbits];
+sPort: Port;
+pdh: Byte _ eventPort.host;	-- Physical Destination Host
+
+IF InlineDefs.BITAND[LOOPHOLE[t,UNSPECIFIED], 77777B] = 77777B THEN
+	RETURN[NoEtherNet]; -- No Ethernet interface!
+IF pdh = 0 THEN RETURN[HostIs0];	-- Don't broadcast!
+
+eBLoc^ _ 0;	-- No interrupts please
+eHLoc^ _ t.host;	-- Our host address
+ePLoc^ _ 0;
+[] _ StartIO[etherReset];
+
+-- Source port
+sPort.net _ 0;
+sPort.host _ eHLoc^;
+sPort.socket _ id;
+
+FOR try IN [1..retryCount] DO
+	-- If we don't know our network, get some routing info
+	IF sPort.net = 0 THEN
+	      BEGIN
+	      routePort: Port _ [0, 0, socketRouteInfo];
+	      IF ~SendPup[@buf, routePort, routePort, id,
+	             ptRouteRequest, 0, 0] THEN
+			         RETURN[RouteRequestFailed];
+	      r _ ReceivePup[@buf, routePort, routePort, [0,0],
+	                ptRouteReply, timeOut];
+	      WHILE r > 0	-- Examine the routing info reply
+	         DO
+	         r _ r-2;
+	         sPort.net _ buf.dPort.net;
+	         IF eventPort.net # sPort.net
+		  AND eventPort.net = LB[buf.contents[r]] THEN
+		            pdh _ buf.eSrc;
+		  ENDLOOP;
+	      END;
+
+	-- Send the event report
+	InlineDefs.COPY[to: @buf.contents, from: eventV,
+	                nwords: eventVLength];
+	IF ~SendPup[@buf, sPort, eventPort, id, ptEventReport,
+	    eventVLength, pdh] THEN RETURN[SendFailed];
+
+	-- don't wait for response
+	-- r _ ReceivePup[@buf, eventPort, sPort, id, ptEventReply,
+	         -- timeOut];
+	--IF r >= 0 THEN--RETURN[OK];
+	ENDLOOP;
+RETURN[NoReply]
+END;
+
+LB: PROCEDURE[x: WORD] RETURNS [[0..400B)] =
+	BEGIN y: RECORD[l, r: [0..400B)] = LOOPHOLE[x];
+	RETURN[y.l];
+	END;
+
+SendPup: PROCEDURE[buf:EtherPup,
+			sPort, dPort: Port,
+
+			id: Socket,
+			pupType, wordLength, dest:CARDINAL]
+		RETURNS[ok: BOOLEAN]=
+-- Assume data already in buf.
+-- Returns true IF packet sent OK.
+BEGIN
+i: CARDINAL;
+buf.eSrc _ eHLoc^;
+buf.eDest _ dest;
+buf.eType _ etherPup;	-- I'm a Pup in an Ether packet
+buf.length _ wordLength*2 + pupOvBytes;
+buf.transport _ 0;
+buf.type _ pupType;
+buf.id _ id;
+buf.dPort _ dPort;
+buf.sPort _ sPort;
+buf.sPort.host _ eHLoc^;
+buf.contents[wordLength] _ 177777B;	-- No checksum
+
+[] _ StartIO[etherReset];	-- Reset interface
+eOCLoc^ _ wordLength + pupOvWords + etherOvWords;
+eOPLoc^ _ buf;
+eLLoc^ _ 0;
+ePLoc^ _ 0;
+[] _ StartIO[etherOutput];	-- Turn on transmitter
+FOR i IN [1..30000] DO IF ePLoc^ # 0 THEN EXIT ENDLOOP;
+RETURN [ePLoc^ # 0];
+END;
+
+ReceivePup: PROCEDURE[buf: EtherPup,
+			sPort, dPort: Port,
+			id: Socket,
+			pupType, timeOut :CARDINAL]
+	RETURNS[INTEGER]=
+-- Filter by sockets, id, and type.
+-- Return length in words of data.
+-- Return -1 IF no Pup received within specified time.
+BEGIN
+tim: CARDINAL = RTC^+timeOut; -- avoid short tim
+status: CARDINAL;
+   DO
+   [] _ StartIO[etherReset];	-- Reset interface
+   ePLoc^ _ 0;
+   eICLoc^ _ 299;
+   eIPLoc^ _ buf;
+   [] _ StartIO[etherInput];	-- Turn on receiver
+   UNTIL ePLoc^#0
+	DO
+	IF LOOPHOLE[RTC^-tim, INTEGER]>0 THEN -- tricky
+		BEGIN -- timeout
+		[] _ StartIO[etherReset];
+		RETURN[-1]
+		END;
+	ENDLOOP;
+   status _ ePLoc^;
+   [] _ StartIO[etherReset];	-- Reset interface;
+
+   IF status = 377B AND
+    buf.eType = etherPup AND
+    buf.eDest = eHLoc^ AND	-- Discards broadcasts
+    buf.sPort.socket=sPort.socket AND
+    buf.dPort.socket=dPort.socket AND
+    (id=[0,0] OR buf.id=id) AND
+    buf.type = pupType THEN
+      RETURN [(buf.length-22+1)/2];
+   ENDLOOP;	-- Until good Pup received or timeOut;
+END;
+
+StartIO: PROCEDURE[ac0: UNSPECIFIED] RETURNS [UNSPECIFIED] =
+BEGIN
+code: ARRAY [0..2) OF CARDINAL _
+	[061004B, --SIO
+
+	001400B]; --JMP 0,3
+RETURN[NovaOps.NovaJSR[JSR, BASE[code], ac0]];
+END;
+END.
+

@@ -1,0 +1,466 @@
+-- store.mesa last edited by Morris, October 30, 1978  1:34 PM
+DIRECTORY
+PLDefs: FROM "PLDefs",
+VMDefs: FROM "VMDefs",
+DispDefs: FROM "DispDefs",
+ImageDefs: FROM "ImageDefs",
+IODefs: FROM "IODefs",
+MiscDefs: FROM "miscdefs",
+AltoFileDefs: FROM "AltoFileDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+InlineDefs: FROM "InlineDefs",
+StreamDefs: FROM "StreamDefs",
+SystemDefs: FROM "SystemDefs",
+StringDefs: FROM "StringDefs",
+SegmentDefs: FROM "SegmentDefs";
+
+store: PROGRAM IMPORTS DispDefs, MiscDefs, P:PLDefs, StringDefs, SystemDefs, VM: VMDefs, InlineDefs  EXPORTS PLDefs  =
+BEGIN
+--
+Node: TYPE = PLDefs.Node;
+pNode: TYPE = PLDefs.pNode;
+Symbol: TYPE = PLDefs.Symbol;
+Register: TYPE = PLDefs.Register;
+cdebug: BOOLEAN = PLDefs.cdebug;
+--
+MaxNodes: CARDINAL = 256*(60/3); -- 60 pages
+nSyms: CARDINAL = 250;
+RSize: CARDINAL = 500;
+RSIndex: CARDINAL;
+sptr: CARDINAL;
+PleaseGarbageCollect: BOOLEAN = FALSE;
+NeverActuallyFree: BOOLEAN _ FALSE;
+NeverGarbageCollect: BOOLEAN _ FALSE;
+AlwaysGarbageCollect: BOOLEAN _ FALSE;
+--
+FreeList: Node;
+FreeCount: CARDINAL;
+--
+GF: ARRAY PLDefs.FileIndex OF BOOLEAN; -- Garbage bits for File indices
+RegisterStack: ARRAY[0..RSize] OF pNode;
+SymbolArray: ARRAY[0..nSyms] OF PLDefs.SymbolRecord;
+NodeArray: POINTER TO ARRAY OF PLDefs.NodeRecord;
+CheckOK: BOOLEAN;
+ZeroOK: BOOLEAN;
+FailRecord: PLDefs.NodeRecord _ [FAIL,[TRUE,TRUE,,FALSE,],FAIL[]];
+Fail: Node = @FailRecord;
+MTStRecord: PLDefs.NodeRecord _ [STR,[TRUE,TRUE,simp,FALSE,0],STR[[simp[0,0]]]];
+MTSt: Node = @MTStRecord;
+NailRecord: PLDefs.NodeRecord _ [LIST,[TRUE,TRUE,,FALSE,],LIST[NIL,NIL]];
+Nail: Node = @NailRecord;
+UndefinedRecord: PLDefs.NodeRecord _ [UNDEFINED,[TRUE,TRUE,,FALSE,],UNDEFINED[]];
+Undefined: Node = @UndefinedRecord;
+
+SaveCurmap: ARRAY[0..15] OF WORD;
+Curmap: POINTER TO ARRAY OF WORD = LOOPHOLE[431B];
+cntr: CARDINAL;
+oldnl: CARDINAL _ 60000;		-- invalid val
+
+-- A node may disappear if it is in ones procedure frame
+-- (in a local variable or parameter list) and user-subroutine is called.
+-- Nodes reachable from the symbol table, parse tree, and the specific
+-- Alloc call which caused the GC will be found.
+-- Thus a node need be registered only if it is a partial evaluation.
+
+Alloc: PUBLIC PROCEDURE[r: PLDefs.NodeRecord] RETURNS[n: Node] = BEGIN
+-- r must be a well formed NodeRecord
+IF FreeList = NIL OR AlwaysGarbageCollect THEN GarbageCollect[@r];
+n _ FreeList;
+FreeList _ (LOOPHOLE[n,POINTER]+1)^;
+n^ _ r;
+n.Des.e _ FALSE;
+
+n.Des.b _ FALSE;
+FreeCount _ FreeCount - 1;
+SetCursorAmt[MaxNodes - FreeCount];
+END;
+
+CheckNode: PUBLIC PROCEDURE[n: Node] = BEGIN
+p: CARDINAL _ LOOPHOLE[n];
+IF cdebug THEN BEGIN
+	IF n = NIL THEN P.PBug["CheckNode - n is NIL"L];
+	IF (p < LOOPHOLE[@NodeArray[1],CARDINAL] OR LOOPHOLE[@NodeArray[MaxNodes-1], CARDINAL] < p) AND
+	~CheckOK THEN BEGIN
+		IF n ~= Fail AND n ~= MTSt AND n~= Nail THEN P.PBug["CheckNode - n is not valid"L];
+		END;
+	IF n.Type = ZERO AND ~ZeroOK THEN P.PBug["CheckNode - n has type zero"L];
+	END;
+END;
+
+CopyTree: PUBLIC PROCEDURE[n: Node] RETURNS[new: Node] = BEGIN
+new _ NIL;
+new _ Alloc[n^];
+IF new.Type = STR THEN BEGIN
+	IF new.Des.s = cat THEN BEGIN
+		rr: Register _ MRS[];
+		R[@new];
+		new.str.n1 _ CopyTree[new.str.n1];
+		new.str.n2 _ CopyTree[new.str.n2];
+		RRS[rr]
+		END;
+	END;
+END;
+
+-- be sure to avoid dangling references!!!!
+FreeNode: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+p: POINTER _ n;
+IF n = NIL THEN RETURN[TRUE];
+IF cdebug THEN CheckNode[n];
+MiscDefs.Zero[p,SIZE[PLDefs.NodeRecord]];
+(p+1)^ _ FreeList;	-- this is a loophole
+FreeList _ p;
+FreeCount _ FreeCount+1;
+RETURN[TRUE];
+END;
+
+FreeTree: PUBLIC PROCEDURE[n: Node] = BEGIN
+-- beware of dangling references!
+-- be sure n in caller in not registered
+-- the only time this may be safely used is in n in the result of a CopyTree (Start)
+-- and n in not saved in any other Node
+Postorder[n,FreeNode];
+END;
+
+GarbageCollect: PROCEDURE[spec: Node] =
+	BEGIN
+	i: CARDINAL;
+	IF NeverGarbageCollect THEN P.PBug["Ran out of node space"L];
+	spec.Des.g _ FALSE;
+	FOR i IN[1..MaxNodes) DO
+		NodeArray[i].Des.g _ FALSE;
+		ENDLOOP;
+	FOR i IN PLDefs.FileIndex DO GF[i]_FALSE ENDLOOP;
+	P.StringGC[];
+	Mark[spec];
+	IF ~NeverActuallyFree THEN BEGIN
+		-- this procedure builds a free list to be used by alloc
+		-- it reclaims storage so is dangerous
+		P.DoTransfer[];
+		FreeList _ NIL;
+		FreeCount _ 0;
+		ZeroOK _ TRUE;
+		FOR i DECREASING IN [1..MaxNodes) DO
+
+			IF ~NodeArray[i].Des.g THEN [] _ FreeNode[@NodeArray[i]]
+			ELSE IF NodeArray[i].Type = STR THEN P.Transfer[@NodeArray[i]];
+			ENDLOOP;
+		FOR i IN [1..62] DO
+			IF ~GF[i] THEN VM.Close[i] ENDLOOP;
+		ZeroOK _ FALSE;
+		IF cdebug THEN DispDefs.WF1["GC: %d are free*n"L,FreeCount];
+		P.Transfer[spec];
+		END;
+	P.EndStringGC[];
+	IF FreeList = NIL THEN P.RErr["Ran out of node space"L];
+	END;
+
+GarbageRoutine: PUBLIC PROCEDURE[s: Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+-- zary
+GarbageCollect[n1];
+RETURN[Nail];
+END;
+
+GetCore: PUBLIC PROCEDURE[n: CARDINAL] RETURNS[p: POINTER] = BEGIN
+i: CARDINAL;
+p _ SystemDefs.AllocateSegment[n];
+i _ SystemDefs.SegmentSize[p];
+IF cdebug THEN DispDefs.WF2["Wanted %d, got %d*n"L,n,i];
+IF i < n THEN P.PBug["Out of core"L];
+END;
+
+GetSpecialNodes: PUBLIC PROCEDURE RETURNS[Node,Node,Node] = BEGIN
+RETURN[Fail,MTSt,Nail];
+END;
+
+IndexNode: PUBLIC PROCEDURE[n: Node] RETURNS [i: CARDINAL] = BEGIN
+FOR i IN [1..MaxNodes) DO
+	IF n = @NodeArray[i] THEN RETURN[i];
+	ENDLOOP;
+RETURN[0];
+END;
+
+Insert: PUBLIC PROCEDURE[
+	n: STRING,tok: PLDefs.TokType, t: PLDefs.SType,
+	p1: PROCEDURE[Symbol,Node,Node] RETURNS[Node],
+	p2: PROCEDURE[Symbol,PLDefs.Stream,Node] RETURNS[Node]]
+		RETURNS[s: Symbol] = BEGIN
+-- these are never freed
+sym: STRING _ SystemDefs.AllocateHeapString[n.length];
+StringDefs.AppendString[sym,n];
+SymbolArray[sptr] _ IF t = proc THEN [sym,tok,proc,proc[p1]]
+	ELSE IF t = patproc THEN [sym,tok,patproc,patproc[p2]]
+	ELSE [sym,tok,string,string[Undefined]];
+s _ @SymbolArray[sptr];
+sptr _ sptr + 1;
+IF sptr > nSyms THEN P.SErr["Too many symbol table entries"L];
+RETURN[s];
+END;
+
+Lookup: PUBLIC PROCEDURE[s: STRING] RETURNS[Symbol] = BEGIN
+i: CARDINAL;
+FOR i IN [1..sptr) DO
+	IF StringDefs.EqualString[SymbolArray[i].name,s] THEN RETURN[@SymbolArray[i]];
+	ENDLOOP;
+RETURN[NIL];
+END;
+
+Mark: PROCEDURE[spec: Node] = BEGIN
+i: CARDINAL;
+f: Node;
+-- this procedure marks all accessible nodes
+-- it looks at all nodes in the symbol table and all nodes in the RegisterStack
+-- a node not in one of those two places will be unmarked
+-- spec is a special node, usually in a stack frame
+MT: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+
+	IF n.Des.g THEN RETURN[FALSE];
+	n.Des.g _ TRUE;
+	IF n.Type=STR AND n.Des.s=simp THEN
+		BEGIN
+		IF n.Des.fi=0 THEN P.LayOutBits[n];
+		GF[n.Des.fi] _ TRUE;
+		END;
+	RETURN[TRUE];
+	END;
+IF cdebug THEN DispDefs.WF1["Marking, %d registered, "L,RSIndex-1];
+CheckOK _ TRUE;
+Preorder[spec,MT];
+CheckOK _ FALSE;
+FOR i IN [1.. sptr) DO
+	IF SymbolArray[i].type = string THEN Preorder[SymbolArray[i].val,MT];
+	ENDLOOP;
+FOR i IN  [1.. RSIndex) DO
+	Preorder[RegisterStack[i]^,MT];
+	ENDLOOP;
+IF ~cdebug THEN RETURN;
+-- now check free list
+f _ FreeList;
+WHILE f ~= NIL DO
+	IF f.Des.g THEN DispDefs.WF1["Marked but on free list %b*n"L,f];
+	f _ (LOOPHOLE[f,POINTER]+1)^;
+	ENDLOOP;
+END;
+
+MRS: PUBLIC PROCEDURE RETURNS[Register] = BEGIN
+RETURN[RSIndex];
+END;
+
+NonZero: PROCEDURE[p: POINTER, m: CARDINAL] RETURNS[BOOLEAN] = BEGIN
+i: CARDINAL;
+FOR i IN [0..m) DO
+	IF (p+i)^ ~= 0 THEN RETURN[TRUE];
+	ENDLOOP;
+RETURN[FALSE];
+END;
+
+ParseTree: PUBLIC PROCEDURE[top:Node] = BEGIN
+i: CARDINAL;
+Preorder[top,PN];
+FOR i IN [1..sptr) DO
+	IF SymbolArray[i].type ~= string THEN LOOP;
+	DispDefs.WF1["%-10s:*n"L,SymbolArray[i].name];
+	ENDLOOP;
+END;
+
+PN: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+DispDefs.WF1["%n*n"L,n];
+RETURN[TRUE];
+END;
+
+Postorder: PUBLIC PROCEDURE[n: Node,p: PROCEDURE[Node] RETURNS[BOOLEAN]] = BEGIN
+-- this proc applies p recursively to node n and in postorder all nodes accessible from it
+-- p's return value is ignored
+IF n = NIL THEN RETURN;
+IF cdebug THEN CheckNode[n];
+SELECT n.Type FROM
+ZARY,FAIL,ID,PFUNC,WILD,HOLE => NULL;
+STR => IF n.Des.s = cat THEN BEGIN Postorder[n.str.n1,p]; Postorder[n.str.n2,p] END;
+UNARY => Postorder[n.uexp,p];
+PFUNC1 => Postorder[n.pexp,p];
+SEQOF,SEQOFC => Postorder[n.seqof,p];
+OPT => Postorder[n.opt,p];
+DELETE => Postorder[n.delete,p];
+PATTERN => Postorder[n.pattern,p];
+LIST => BEGIN Postorder[n.listhead,p]; Postorder[n.listtail,p] END;
+CAT,CATL => BEGIN Postorder[n.left,p]; Postorder[n.right,p] END;
+MATCH => BEGIN Postorder[n.div,p]; Postorder[n.patt,p] END;
+PALT => BEGIN Postorder[n.alt1,p]; Postorder[n.alt2,p] END;
+
+APPLY,MAPPLY,GOBBLE,ITER => BEGIN Postorder[n.object,p]; Postorder[n.target,p] END;
+FCN => BEGIN Postorder[n.parms,p]; Postorder[n.fcn,p] END;
+ASS => BEGIN Postorder[n.lhs,p]; Postorder[n.rhs,p] END;
+PROG => BEGIN Postorder[n.prog1,p]; Postorder[n.prog2,p] END;
+SEQUENCE,EQUAL => BEGIN Postorder[n.from,p]; Postorder[n.to,p] END;
+PLUS,MINUS => BEGIN Postorder[n.arg1,p]; Postorder[n.arg2,p] END;
+TILDE => Postorder[n.not,p];
+ENDCASE => P.PBug["Unknown variant"L];
+[] _ p[n];
+END;
+
+Preorder: PUBLIC PROCEDURE[n: Node,p: PROCEDURE[Node] RETURNS[BOOLEAN]] = BEGIN
+-- this proc applies p recursively to node n and in preorder all nodes accessible from it
+-- if p returns false node n's descendants are not searched
+DO
+IF n = NIL THEN RETURN;
+IF cdebug THEN CheckNode[n];
+IF ~p[n] THEN RETURN;
+SELECT n.Type FROM
+ZARY,FAIL,ID,PFUNC,WILD,HOLE,UNDEFINED => RETURN;
+STR => IF n.Des.s = cat THEN BEGIN
+		Preorder[n.str.n1,p];
+		n _ n.str.n2;
+		END
+	ELSE RETURN;
+UNARY,PFUNC1 => n _ n.uexp;
+SEQOF,SEQOFC,OPT,DELETE,PATTERN,TILDE => n _ n.seqof;
+LIST,CAT,CATL,MATCH,PALT,APPLY,MAPPLY,GOBBLE,ITER,FCN,ASS,PROG,SEQUENCE,PLUS,MINUS,CLOSURE,ENV,EQUAL=>
+BEGIN
+	Preorder[n.listhead,p];
+	n _ n.listtail;
+	END;
+ENDCASE => P.PBug["Unknown variant"];
+ENDLOOP;
+END;
+
+R: PUBLIC PROCEDURE[n: pNode] = BEGIN
+RegisterStack[RSIndex] _ n;
+RSIndex _ RSIndex + 1;
+IF RSIndex >= RSize THEN P.RErr["Internal overflow - register stack"L];
+END;
+
+ResetCursor: PUBLIC PROCEDURE = BEGIN
+i: CARDINAL;
+oldnl _ 60000;			-- invalid val
+FOR i IN [0..15] DO
+	Curmap[i] _ SaveCurmap[i];
+	ENDLOOP;
+END;
+
+RRS: PUBLIC PROCEDURE[r: Register] = BEGIN
+RSIndex _ r;
+END;
+
+R2: PUBLIC PROCEDURE[n1,n2: pNode]= BEGIN
+RegisterStack[RSIndex] _ n1;
+RegisterStack[RSIndex+1] _ n2;
+RSIndex _ RSIndex + 2;
+IF RSIndex >= RSize THEN P.RErr["Internal overflow - register stack"L];
+END;
+
+R3: PUBLIC PROCEDURE[n1,n2,n3: pNode] = BEGIN
+RegisterStack[RSIndex] _ n1;
+RegisterStack[RSIndex+1] _ n2;
+RegisterStack[RSIndex+2] _ n3;
+RSIndex _ RSIndex + 3;
+IF RSIndex >= RSize THEN P.RErr["Internal overflow - register stack"L];
+END;
+
+SetCursorAmt: PROCEDURE[val: CARDINAL] = BEGIN
+nl,i: CARDINAL;
+nl _ (val+(MaxNodes/28))/(MaxNodes/14);
+
+IF oldnl = nl THEN RETURN;
+oldnl _ nl;
+Curmap[0] _ Curmap[15] _ 177777B;
+FOR i IN [1..14] DO
+	Curmap[i] _ IF (14-i) < nl THEN
+		InlineDefs.BITOR[Curmap[i],107777B]
+		ELSE InlineDefs.BITAND[Curmap[i],174001B];
+	ENDLOOP;
+END;
+
+CARDINALFromLI: PROCEDURE[x: LONG INTEGER] RETURNS[CARDINAL] = BEGIN
+t: RECORD[low, high: CARDINAL] = LOOPHOLE[x];
+RETURN[t.low];
+END;
+
+SnapRoutine: PROCEDURE[s: Symbol,n1,n2: Node] RETURNS[Node] = BEGIN
+SnapShot[];
+RETURN[Nail];
+END;
+
+SnapShot: PUBLIC PROCEDURE = BEGIN
+f: Node;
+i: CARDINAL _ 0;
+j: CARDINAL;
+p: POINTER;
+f _ FreeList;
+WHILE f ~= NIL DO
+	i _ i + 1;
+	p _ f;
+	IF NonZero[p+2,SIZE[PLDefs.NodeRecord]-2] THEN DispDefs.WF1["Is non zero %bB*n"L,f];
+	f _ (p+1)^;
+	ENDLOOP;
+DispDefs.WF2["Out of %d, %d are on free list*n"L,MaxNodes-1,i];
+Mark[NIL];
+i _ 0;
+FOR j IN [1..MaxNodes) DO
+	IF NodeArray[j].Des.g THEN i _ i + 1;
+	ENDLOOP;
+DispDefs.WF2["%d marked*nVM file size = %d bytes*n"L,i, P.GetSin[]];
+END;
+
+StoreCleanup: PUBLIC PROCEDURE = BEGIN
+s: STRING;
+i: CARDINAL;
+FOR i IN [1..sptr) DO
+	s _ SymbolArray[i].name;
+	IF s ~= NIL THEN SystemDefs.FreeHeapString[s];
+	ENDLOOP;
+P.ResetCursor[];
+END;
+
+StoreReset: PUBLIC PROCEDURE = BEGIN
+RSIndex _ 1;
+END;
+
+StoreSetup: PUBLIC PROCEDURE = BEGIN
+p:POINTER;
+i: CARDINAL;
+StoreReset[];
+sptr _ 1;
+FreeList _ NIL;
+FreeCount _ MaxNodes;
+FOR i DECREASING IN [1 .. MaxNodes) DO
+	p _ @NodeArray[i];
+	MiscDefs.Zero[p,SIZE[PLDefs.NodeRecord]];
+	(p+1)^ _ FreeList;				-- this is a loophole
+	FreeList _ p;
+	ENDLOOP;
+[] _ Insert["snap"L,ZARY,proc,SnapRoutine,PLDefs.Unbound];
+[] _ Insert["garbage"L,ZARY,proc,GarbageRoutine,PLDefs.Unbound];
+[] _ Insert["symbol"L,ZARY,proc,SymbolRoutine,PLDefs.Unbound];
+SetCursorAmt[0];
+
+Curmap[0] _ Curmap[15] _ 177777B;
+FOR i IN [1..14] DO
+	Curmap[i] _ 104001B;
+	ENDLOOP;
+CheckOK _ ZeroOK _ FALSE;
+END;
+
+SymbolRoutine: PUBLIC PROCEDURE[s: Symbol,n1,n2: Node] RETURNS[ans:Node] = BEGIN
+-- zary
+t: PLDefs.SType;
+n: Node _ NIL;
+i: CARDINAL;
+rr: Register _ P.MRS[];
+ans _ Nail;
+P.R2[@ans,@n];
+FOR i IN [1..sptr) DO
+	t _ SymbolArray[i].type;
+	IF t ~= string THEN LOOP;
+	n _ P.MakeSTR[SymbolArray[i].name];
+	ans _ P.Alloc[[LIST,,LIST[n,ans]]];
+	ENDLOOP;
+P.RRS[rr];
+END;
+
+
+NodeArray _ P.GetCore[MaxNodes * SIZE[PLDefs.NodeRecord]];
+FOR cntr IN [0..15] DO
+	SaveCurmap[cntr] _ Curmap[cntr];
+	ENDLOOP;
+END.
+

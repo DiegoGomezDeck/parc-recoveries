@@ -1,0 +1,5 @@
+-- Stand-in of ours: the listing does not print it.
+StorageDefs: DEFINITIONS = BEGIN
+Allocate: PROCEDURE[CARDINAL] RETURNS[POINTER];
+Free: PROCEDURE[POINTER];
+END.

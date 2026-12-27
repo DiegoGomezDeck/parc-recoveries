@@ -1,0 +1,12 @@
+EtherReportDefs: DEFINITIONS = BEGIN
+
+Socket: TYPE = RECORD[high,low: CARDINAL];
+Port: TYPE = RECORD[net, host: [0..256), socket: Socket];
+Result: TYPE = {OK, NoEtherNet, HostIs0, RouteRequestFailed, SendFailed, NoReply};
+Report: PROCEDURE[
+	Port,
+	POINTER TO ARRAY[0..1) OF WORD,
+	CARDINAL
+	] RETURNS [Result];
+END.
+

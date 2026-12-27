@@ -1,0 +1,10 @@
+DIRECTORY PLDefs: FROM "PLDefs";
+
+RouteDefs: DEFINITIONS = BEGIN
+
+Route1Setup: PROCEDURE;
+Route2Setup: PROCEDURE;
+KeyRoutine: PROCEDURE[PLDefs.Symbol,PLDefs.Node,PLDefs.Node] RETURNS[PLDefs.Node];
+Route3Setup: PROCEDURE;
+END.
+

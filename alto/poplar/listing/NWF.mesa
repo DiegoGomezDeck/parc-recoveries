@@ -1,0 +1,331 @@
+--To avoid WF in ThreeWayCore
+
+DIRECTORY
+	ControlDefs: FROM "ControlDefs",
+	    IODefs: FROM "IODefs" USING [WriteChar],
+	StringDefs: FROM "StringDefs" USING [AppendChar, StringToDecimal],
+	VMDefs: FROM "VMDefs",
+	InlineDefs: FROM "InlineDefs",
+	DispDefs: FROM "DispDefs";
+
+NWF: PROGRAM IMPORTS IODefs, StringDefs, VM: VMDefs EXPORTS DispDefs =
+BEGIN
+--
+Unbound: UNSPECIFIED = ControlDefs.ControlLinkTag[unbound];
+LongCARDINAL: TYPE = InlineDefs.LongCARDINAL;
+
+procArray: ARRAY[1 .. 26] OF PROCEDURE[UNSPECIFIED,STRING];
+saveProcArray: ARRAY[1 .. 26] OF PROCEDURE[UNSPECIFIED,STRING];
+WC: PROCEDURE[CHARACTER] _ IODefs.WriteChar;
+TheString: STRING;
+Temp: CARDINAL;
+fillchar: CHARACTER _ ' ;
+
+nparam: ARRAY [1 .. 5] OF UNSPECIFIED;
+
+WFError: PUBLIC SIGNAL[STRING,CARDINAL] = CODE;
+
+WFG: PROCEDURE [s: STRING, c: CARDINAL] =
+	BEGIN
+	form: STRING _ [10];
+	n,z,i,pnum: CARDINAL;
+	ch: CHARACTER;
+	f: CARDINAL;
+	p: PROCEDURE[UNSPECIFIED,STRING];
+	param: ARRAY [1 .. 5] OF UNSPECIFIED;
+
+	FOR i IN [1 .. c] DO param[i] _ nparam[i]; ENDLOOP;
+	pnum _ 0;
+		BEGIN
+		FOR i IN [0 .. s.length) DO
+			SELECT s[i] FROM
+			'% => BEGIN
+				i _ i + 1;
+				pnum _ pnum + 1;
+				f _ 0;
+				WHILE s[i] = '- OR s[i] IN ['0 .. '9] DO
+					form[f] _ s[i]; i _ i+1; f_f+1; ENDLOOP;
+				form.length _ f;
+				-- s[i] is a control character, and form is the stuff beteen % and s[i]
+				ch _ s[i];
+				IF ch IN ['A .. 'Z] THEN ch_ ch + 40B;
+				IF ch IN ['a .. 'z]  THEN BEGIN
+					p _ (procArray[LOOPHOLE[ch,CARDINAL]-140B]);
+					IF LOOPHOLE[p, UNSPECIFIED] ~= Unbound THEN p[param[pnum],form]
+					ELSE WC[ch];
+					END;
+				IF ch = '% THEN BEGIN
+						WC['%];
+						pnum _ pnum - 1;
+						END
+				ELSE IF pnum > c THEN GOTO bad;
+				END;
+			'* => BEGIN
+				i _ i + 1;
+				SELECT s[i] FROM
+					'N, 'R, 'n,'r => WC[15C];
+					'B,'b =>  WC[10C];
+					'T,'t =>   WC[11C];
+					'F,'f =>   WC[14C];
+					IN ['0..'9] => BEGIN   --- octal constant, exactly 3 digits
+						IF s[i+1] IN ['0 .. '9] AND s[i+2] IN ['0 .. '9] THEN BEGIN
+							z _ LOOPHOLE['0];
+
+							n _ (LOOPHOLE[s[i],CARDINAL]-z)*64;
+							n_n+(LOOPHOLE[s[i+1],CARDINAL]-z)*8;
+							n_n+LOOPHOLE[s[i+2],CARDINAL]-z;
+							WC[LOOPHOLE[n]];
+							i _ i + 2;
+							END
+						ELSE SIGNAL WFError["Bad character to WF",c];
+						END;
+					ENDCASE => WC[s[i]];
+				END;
+			ENDCASE => WC[s[i]];
+			ENDLOOP;
+		IF pnum < c THEN GOTO bad;
+		EXITS
+		bad => SIGNAL WFError["Wrong # of parameters to WF",c];
+		END;
+	RETURN;
+	END;
+
+SetCode: PUBLIC PROCEDURE[char: CHARACTER, p: PROCEDURE[d: UNSPECIFIED, form: STRING]] =
+	BEGIN
+	IF char IN ['A .. 'Z] THEN char _ char + 40B;
+	IF char ~IN ['a .. 'z] THEN SIGNAL WFError["Invalid SetCode",0];
+	procArray[LOOPHOLE[char,CARDINAL]-140B] _ p;
+	END;
+
+ResetCode: PUBLIC PROCEDURE[char: CHARACTER] =
+	BEGIN
+	i: [1 .. 26];
+	i _ LOOPHOLE[char,CARDINAL] - 140B;
+	procArray[i] _ saveProcArray[i];
+	END;
+
+WriteToString: PUBLIC PROCEDURE[s: STRING] =
+	BEGIN
+	WC _ GoToString;
+	TheString _ s;
+	END;
+
+GoToString: PROCEDURE[ch: CHARACTER] =
+	BEGIN
+	StringDefs.AppendChar[TheString,ch];
+	END;
+
+ostring: PROCEDURE[d: CARDINAL,s:STRING,i:CARDINAL,b: CARDINAL,p: CARDINAL]  RETURNS[CARDINAL] =
+	BEGIN
+	z: CARDINAL;
+	j: CARDINAL _ p;
+	IF d >= b THEN j _ ostring[d/b,s,i+1,b,p]
+	ELSE s.length _ i+1;
+	z _ d MOD b;
+	s[j] _ IF z IN [10 .. 15] THEN (z-10)+'A ELSE  z+'0;
+	RETURN[j+1];
+	END;
+
+lostring: PROCEDURE[d: LONG INTEGER,s:STRING,i:CARDINAL,b: CARDINAL,p: CARDINAL]  RETURNS[CARDINAL] =
+	BEGIN
+	z: CARDINAL;
+	zz: LONG INTEGER;
+	j: CARDINAL _ p;
+	IF d >= b THEN j _ lostring[d/b,s,i+1,b,p]
+	ELSE s.length _ i+1;
+	zz _ d MOD LONG[b];
+	z _ VM.Cardinal[zz];
+	s[j] _ IF z IN [10 .. 15] THEN (z-10)+'A ELSE  z+'0;
+	RETURN[j+1];
+	END;
+
+nstring: PROCEDURE[d: INTEGER,s: STRING,b: CARDINAL] =
+	BEGIN
+	c: CARDINAL;
+
+	i: CARDINAL _ 0;
+	IF d < 0 THEN BEGIN
+		s[0] _ '-;
+		c _ -d;
+		i _ i + 1;
+		END
+	ELSE c _ d;
+	[] _ ostring[c,s,i,b,i];
+	END;
+
+lnstring: PROCEDURE[dd: POINTER TO LONG INTEGER,s: STRING,b: CARDINAL] =
+	BEGIN
+	d: LONG INTEGER;
+	c: LONG INTEGER;
+	i: CARDINAL _ 0;
+	d _ dd^;
+	IF d < 0 THEN BEGIN
+		s[0] _ '-;
+		c _ -d;
+		i _ i + 1;
+		END
+	ELSE c _ d;
+	[] _ lostring[c,s,i,b,i];
+	END;
+
+BRoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] =
+	BEGIN
+	s: STRING _ [20];
+	[] _ ostring[d,s,0,8,0];
+	printit[s,form];
+	END;
+
+DRoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] =
+	BEGIN
+	s: STRING _ [20];
+	nstring[d,s,10];
+	printit[s,form];
+	END;
+
+XRoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] =
+	BEGIN
+	s: STRING _ [20];
+	[] _ ostring[d,s,0,16,0];
+	printit[s,form];
+	END;
+
+CRoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] =
+	BEGIN
+	ch: CHARACTER _ d;
+	s: STRING _ [20];
+	s[0] _ ch;
+	s.length _ 1;
+	printit[s,form];
+	END;
+
+URoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] =
+	BEGIN
+	s: STRING _ [20];
+	[] _ ostring[d,s,0,10,0];
+	printit[s,form];
+	END;
+
+IRoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] = BEGIN
+	s: STRING _ [20];
+	lnstring[d,s,10];
+	printit[s,form];
+	END;
+
+LRoutine: PROCEDURE[d: UNSPECIFIED, form: STRING] =
+	BEGIN
+	D: num InlineDefs.LongNumber;
+	p: POINTER TO num InlineDefs.LongNumber;
+
+	i,j,k: INTEGER;
+	a: CARDINAL;
+	form _ form;
+	p _ d;
+	D _ p^;
+	i _ D.lowbits;
+	IF i < 0 THEN BEGIN a _ 1; i _  i - 100000B END ELSE a _ 0;
+	j _ D.highbits;
+	k _ 0;
+	IF j < 0 THEN k _ 2;
+	j _ D.highbits*2 + a;
+	IF j < 0 THEN BEGIN
+			j _ j - 100000B;
+			k _ k+1;
+			END;
+	fillchar _ '0;	-- kludge
+	IF k = 0 THEN BEGIN
+			IF j = 0 THEN WF1["%b",i]
+					ELSE WF2["%b%5b",j,i]
+			END
+	ELSE WF3["%b%5b%5b",k,j,i];
+	fillchar _ ' ;	-- unkludge
+	END;
+
+printit: PROCEDURE[d: UNSPECIFIED,form: STRING] =
+	BEGIN
+	ladj: BOOLEAN _ FALSE;
+	w: CARDINAL;
+	k: INTEGER;
+	s: STRING _ d;
+	j: CARDINAL;
+	IF s = NIL THEN BEGIN WC['{]; WC['N]; WC['I]; WC['L]; WC['}]; RETURN END;
+	IF form.length > 0 THEN BEGIN
+		IF form[0] = '- THEN BEGIN form[0] _ '0; ladj _ TRUE; END;
+		w _ StringDefs.StringToDecimal[form];
+		END
+	ELSE w _ s.length;
+	-- w is field width
+	k _ w - s.length;
+	k _ MAX[0, k];
+	IF ~ladj THEN THROUGH [1..k] DO WC[fillchar] ENDLOOP;
+	FOR j IN [0 .. MIN[w,s.length]) DO WC[s[j]] ENDLOOP;
+	IF ladj THEN THROUGH [1..k] DO WC[fillchar] ENDLOOP;
+	END;
+
+WF0: PUBLIC PROCEDURE [s: STRING] =
+	BEGIN
+	WFG[s,0];
+	END;
+
+WF1: PUBLIC PROCEDURE [s: STRING, a: UNSPECIFIED] =
+	BEGIN
+	nparam[1] _ a;
+	WFG[s,1];
+	END;
+
+WF2: PUBLIC PROCEDURE [s: STRING, a,b: UNSPECIFIED] =
+	BEGIN
+	nparam[1] _ a; nparam[2] _ b;
+	WFG[s,2];
+	END;
+
+WF3: PUBLIC PROCEDURE [s: STRING, a,b,c: UNSPECIFIED] =
+	BEGIN
+	nparam[1] _ a; nparam[2] _ b; nparam[3] _ c;
+	WFG[s,3];
+	END;
+
+WF4: PUBLIC PROCEDURE [s: STRING, a,b,c,d: UNSPECIFIED] =
+	BEGIN
+	nparam[1] _ a; nparam[2] _ b; nparam[3] _ c; nparam[4] _ d;
+	WFG[s,4];
+
+	END;
+
+-- INITIALIZATION CODE
+FOR Temp IN [1 .. 26]
+	DO
+	saveProcArray[Temp] _ procArray[Temp] _ Unbound;
+	ENDLOOP;
+SetCode['b,BRoutine];
+saveProcArray[LOOPHOLE['b,CARDINAL]-140B] _ BRoutine;
+SetCode['c,CRoutine];
+saveProcArray[LOOPHOLE['c,CARDINAL]-140B] _ CRoutine;
+SetCode['d,DRoutine];
+saveProcArray[LOOPHOLE['d,CARDINAL]-140B] _ DRoutine;
+SetCode['i,IRoutine];
+saveProcArray[LOOPHOLE['i,CARDINAL]-140B] _ IRoutine;
+SetCode['l,LRoutine];
+saveProcArray[LOOPHOLE['l,CARDINAL]-140B] _ LRoutine;
+SetCode['s,printit];
+saveProcArray[LOOPHOLE['s,CARDINAL]-140B] _ printit;
+SetCode['u,URoutine];
+saveProcArray[LOOPHOLE['u,CARDINAL]-140B] _ URoutine;
+SetCode['x,XRoutine];
+saveProcArray[LOOPHOLE['x,CARDINAL]-140B] _ XRoutine;
+END.
+
+			MODULE HISTORY
+Created by Schmidt, July 1977
+
+Changed by Schmidt, August 19, 1977  8:06 PM
+Reason: to delete wf5 - wf9, put in setwriteprocedure, and add a test for a NIL string
+
+Changed by Schmidt, August 19, 1977  8:23 PM
+Reason:  deconvert from dboss
+
+Changed by Mitchell, June 13, 1978  9:48 PM
+Reason:  Convert to Mesa 4.0
+
+Chnaged by Schmidt, June 26, 1978  11:21 PM
+Reason: add %i, %l to handle 32-bit integers
+

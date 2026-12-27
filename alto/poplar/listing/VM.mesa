@@ -1,0 +1,267 @@
+DIRECTORY
+VMDefs: FROM "VMDefs",
+PLDefs: FROM "PLDefs",
+DispDefs: FROM "DispDefs",
+IODefs: FROM "IODefs",
+InlineDefs: FROM "InlineDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+SystemDefs: FROM "SystemDefs",
+StringDefs: FROM "StringDefs";
+
+VM: PROGRAM IMPORTS P:PLDefs, FSys: FileSystemDefs, FPU: FilePageUseDefs, ST: StringDefs, InlineDefs EXPORTS VMDefs =
+BEGIN
+--
+FileIndex: TYPE = VMDefs.FileIndex;
+bSize: CARDINAL = 512;
+NPages: CARDINAL = 128;
+nbuf: CARDINAL = 14;
+FilePage: TYPE = RECORD[f: FileIndex, p: [0..256)];
+AC: TYPE = {dead, alive};
+InP: ARRAY [0..nbuf) OF RECORD[mod: BOOLEAN, active: AC, fp: FilePage];
+StringArray: ARRAY [0..nbuf) OF PACKED ARRAY [0..bSize) OF CHARACTER;
+FTable: ARRAY FileIndex OF FilePageUseDefs.FileHandle;
+RWTable: ARRAY FileIndex OF BOOLEAN;
+fs: FileSystemDefs.FileSystem _ NIL;
+bptr: CARDINAL;
+lastval: FilePage;
+lastinx: CARDINAL _ 60000;
+CurMap: POINTER TO ARRAY OF UNSPECIFIED = LOOPHOLE[431B];
+
+Cardinal: PUBLIC PROCEDURE[in: LONG INTEGER] RETURNS [CARDINAL] = BEGIN
+IF in<0 OR in > 177777B THEN P.PBug["integer too big"];
+RETURN[LOOPHOLE[in, num InlineDefs.LongNumber].lowbits];
+END;
+
+GetSChar: PUBLIC PROCEDURE[in: LONG INTEGER, fi: FileIndex] RETURNS[CHARACTER] = BEGIN
+n,p,b: CARDINAL;
+p _ Cardinal[in/bSize];
+n _ Cardinal[in MOD bSize];
+-- p is page # [0..NPages), n is char on page [0..bSize)
+b _ GetPage[[fi, p]];
+RETURN[(StringArray[b])[n]];
+END;
+
+FS: PUBLIC PROCEDURE RETURNS [FileSystemDefs.FileSystem] =
+	BEGIN RETURN[fs] END;
+
+SetSChar: PUBLIC PROCEDURE[in: LONG INTEGER, fi: FileIndex, c: CHARACTER] = BEGIN
+b,n,p: CARDINAL;
+p _ Cardinal[in/bSize];
+n _ Cardinal[in MOD bSize];
+-- p is page # [0..NPages), n is char on page [0..bSize)
+b _ GetPage[[fi, p]];
+StringArray[b][n] _ c;
+InP[b].mod _ TRUE;
+END;
+
+VMSetup: PUBLIC PROCEDURE = BEGIN
+i: CARDINAL;
+FOR i IN FileIndex DO
+	FTable[i]_NIL;
+	ENDLOOP;
+IF fs = NIL THEN BEGIN
+	fs _ FSys.Login['a,NIL,NIL,NIL];
+	FTable[0] _ FSys.Open[fs,"Poplar.VMFile$"L, FSys.OpenMode[create] ! FSys.FileAlreadyExists => RESUME];
+	RWTable[0] _ TRUE;
+	END;
+FOR i IN [0..nbuf) DO
+	InP[i] _ [FALSE,dead,[63, 255]];
+	ENDLOOP;
+bptr _ 0;
+
+lastval _ [63, 255];
+END;
+
+VMCleanup: PUBLIC PROCEDURE = BEGIN
+i: FileIndex;
+FOR i IN FileIndex DO
+	IF FTable[i]# NIL THEN
+		FPU.Close[FTable[i]];
+	FTable[i]_NIL;
+	ENDLOOP;
+FSys.Logout[fs];
+fs _ NIL;
+END;
+
+Open: PUBLIC PROCEDURE [name: STRING]
+	RETURNS [f: FileIndex, len: LONG INTEGER] =
+	BEGIN
+	free: FileIndex;
+	lp: LONG INTEGER;
+	bp,ps: CARDINAL;
+	free _ FindFree[name];
+	-- We open the file in write mode to keep core from bitching if we later decide to write it.
+	IF FTable[free]=NIL THEN
+		FTable[free] _ FSys.Open[fs,name, FSys.OpenMode[write]
+			! FSys.FileDoesNotExist=>CONTINUE];
+	IF FTable[free]=NIL THEN RETURN[0,0];
+	RWTable[free] _ FALSE;
+	[lp, bp, ps] _ FPU.Measure[FTable[free]];
+	RETURN[free, lp*ps+bp];
+	END;
+
+FindFree: PROCEDURE [name: STRING] RETURNS [free: FileIndex] =
+	BEGIN
+	i: FileIndex;
+	free _ 63;
+	FOR i IN [1..62] --fix if FileIndex ever changes
+		DO
+		IF FTable[i]=NIL THEN free_i
+		ELSE IF ST.EquivalentString[name,FPU.Name[FTable[i]]] THEN BEGIN free _ i; RETURN END;
+		ENDLOOP;
+	IF free=63 THEN P.RErr["Too many files open(>62)"L];
+	END;
+
+OpenRW: PUBLIC PROCEDURE [name: STRING]
+	RETURNS [f: FileIndex, len: LONG INTEGER] =
+	BEGIN
+	free: FileIndex;
+	lp: LONG INTEGER;
+	bp,ps: CARDINAL;
+	free _ FindFree[name];
+	IF FTable[free]=NIL THEN
+		FTable[free] _ FSys.Open[fs,name, FSys.OpenMode[create]
+			! FSys.FileAlreadyExists=>RESUME];
+	RWTable[free] _ TRUE;
+	[lp, bp, ps] _ FPU.Measure[FTable[free]];
+	RETURN[free, lp*ps+bp];
+	END;
+
+Close: PUBLIC PROCEDURE [f: FileIndex] =
+	BEGIN i: CARDINAL;
+	IF RWTable[f] THEN RETURN; -- must be closed by CloseRW
+	IF FTable[f]#NIL THEN FPU.Close[FTable[f]];
+	FOR i IN [0..nbuf) DO
+		IF InP[i].fp.f=f THEN InP[i] _ [FALSE,dead,[63,255]];
+		ENDLOOP;
+	IF lastval.f=f THEN lastval _ [63,255];
+	FTable[f] _ NIL;
+	END;
+
+CloseRW: PUBLIC PROCEDURE [f: FileIndex, size: LONG INTEGER] =
+	BEGIN i: CARDINAL;
+	IF FTable[f]=NIL THEN RETURN;
+
+	FOR i IN [0..nbuf) DO
+		IF InP[i].fp.f=f THEN
+			BEGIN
+			IF InP[i].mod THEN -- file must be 0
+				FPU.WritePage[
+						FTable[f],
+						InP[i].fp.p,
+						BASE[StringArray[i]]];
+			InP[i] _ [FALSE,dead,[63,255]];
+			END
+			ENDLOOP;
+	FPU.SetLength[FTable[f],
+		Cardinal[size/bSize], Cardinal[size MOD bSize]];
+	FPU.Close[FTable[f]];
+	IF lastval.f=f THEN lastval _ [63,255];
+	FTable[f] _ NIL;
+	END;
+
+GetPage: PROCEDURE[p: FilePage] RETURNS[CARDINAL] = BEGIN
+-- return the buffer # with page p in it
+i: CARDINAL;
+IF lastval = p THEN RETURN[lastinx]; -- active was already set to alive
+FOR i IN [0..nbuf) DO
+	IF p = InP[i].fp THEN BEGIN
+		InP[i].active _ alive;
+		lastval _ p;
+		lastinx _ i;
+		RETURN[i];
+		END;
+	ENDLOOP;
+-- not in core, must go get it
+DO
+CurMap[(bptr MOD 14)+1] _ InlineDefs.BITAND[CurMap[(bptr MOD 14)+1],107777B];
+bptr _ (bptr + 1) MOD nbuf;
+IF InP[bptr].active=alive THEN InP[bptr].active _ dead
+ELSE EXIT;
+ENDLOOP;
+IF InP[bptr].mod THEN
+	FPU.WritePage[
+			FTable[InP[bptr].fp.f],
+			InP[bptr].fp.p,
+			BASE[StringArray[bptr]]]; -- extends if necessary
+FPU.ReadPage[FTable[p.f], p.p, BASE[StringArray[bptr]]
+			! FPU.EndOfFile => CONTINUE];
+-- If file page isn't there, who cares about content?
+CurMap[(bptr MOD 14)+1] _ InlineDefs.BITOR[CurMap[(bptr MOD 14)+1],70000B];
+InP[bptr] _ [FALSE,alive,p];
+lastval_p;
+lastinx _ bptr;
+RETURN[bptr];
+END;
+
+GetString: PUBLIC PROCEDURE[st: LONG INTEGER, len: CARDINAL, f: FileIndex, s: STRING] = BEGIN
+ii: LONG INTEGER;
+i,b,p,p1,p2,n1,n2,k,m: CARDINAL;
+IF len > s.maxlength THEN P.PBug["bad GetString"L];
+s.length _ len;
+ii _ st+len - 1;
+p1 _ Cardinal[st/bSize];
+p2 _ Cardinal[ii/bSize];
+n1 _ Cardinal[st MOD bSize];
+n2 _ Cardinal[ii MOD bSize];
+b _ GetPage[[f, p1]];
+k _ 0;
+m _ IF p1 = p2 THEN n2 ELSE bSize - 1;
+FOR i IN [n1..m] DO
+	s[k] _ StringArray[b][i];
+	k _ k + 1;
+	ENDLOOP;
+IF p1 = p2 THEN RETURN;
+
+FOR p IN (p1 .. p2) DO
+	b _ GetPage[[f, p]];
+	FOR i IN [0..bSize) DO
+		s[k] _ StringArray[b][i];
+		k _ k + 1;
+		ENDLOOP;
+	ENDLOOP;
+b _ GetPage[[f, p2]];
+FOR i IN [0..n2] DO
+	s[k] _ StringArray[b][i];
+	k _ k + 1;
+	ENDLOOP;
+END;
+
+SetString: PUBLIC PROCEDURE[st: LONG INTEGER, f: FileIndex, s: STRING] = BEGIN
+ii: LONG INTEGER;
+i,b,p,p1,p2,n1,n2,k,m: CARDINAL;
+IF s.length = 0 THEN P.PBug["Attempt to store empty string"L];
+IF ~RWTable[f] THEN P.PBug["Attempt to write read-only file"L];
+ii _ st+s.length - 1;
+p1 _ Cardinal[st/bSize];
+p2 _ Cardinal[ii/bSize];
+n1 _ Cardinal[st MOD bSize];
+n2 _ Cardinal[ii MOD bSize];
+b _ GetPage[[f, p1]];
+k _ 0;
+m _ IF p1 = p2 THEN n2 ELSE bSize - 1;
+FOR i IN [n1..m] DO
+	StringArray[b][i] _ s[k];
+	k _ k + 1;
+	ENDLOOP;
+InP[b].mod _ TRUE;
+IF p1 = p2 THEN RETURN;
+FOR p IN (p1 .. p2) DO
+	b _ GetPage[[f,p]];
+	FOR i IN [0..bSize) DO
+		StringArray[b][i] _ s[k];
+		k _ k + 1;
+		ENDLOOP;
+	InP[b].mod _ TRUE;
+	ENDLOOP;
+b _ GetPage[[f, p2]];
+FOR i IN [0..n2] DO
+	StringArray[b][i] _ s[k];
+	k _ k + 1;
+	ENDLOOP;
+InP[b].mod _ TRUE;
+END;
+
+END.
+

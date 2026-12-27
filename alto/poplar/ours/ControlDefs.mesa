@@ -1,0 +1,4 @@
+-- Stand-in of ours: only the tag that PLDefs names. The Mesa 5 original is not on the pack.
+ControlDefs: DEFINITIONS = BEGIN
+ControlLinkTag: TYPE = {frame, procedure, indirect, unbound};
+END.

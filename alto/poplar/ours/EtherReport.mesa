@@ -1,0 +1,14 @@
+-- EtherReport.mesa: stands in for the report of who uses Poplar to a machine at PARC.
+DIRECTORY
+EtherReportDefs: FROM "EtherReportDefs";
+
+EtherReport: PROGRAM EXPORTS EtherReportDefs = BEGIN
+
+Report: PUBLIC PROCEDURE[
+	eventPort: EtherReportDefs.Port,
+	eventV: POINTER TO ARRAY[0..1) OF WORD,
+	eventVLength: CARDINAL
+	] RETURNS [EtherReportDefs.Result] =
+	BEGIN RETURN[NoEtherNet] END;
+
+END.

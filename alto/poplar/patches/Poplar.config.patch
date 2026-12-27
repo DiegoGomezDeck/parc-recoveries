@@ -1,0 +1,19 @@
+--- Poplar.config
++++ Poplar.config
+@@ -1,8 +1,8 @@
++-- Poplar.config without CheckPoint, which is not on the disks of Mesa 5
+ Poplar: CONFIGURATION
+-IMPORTS SystemDefs, StringDefs, IODefs, StreamDefs, SegmentDefs, MiscDefs, DiskKDDefs, BFSDefs, DiskDefs, DirectoryDefs,
+-ImageDefs, FrameDefs, DisplayDefs, ProcessDefs, CodeDefs,Stream, AllocDefs, CoreSwapDefs, LoadStateDefs
++IMPORTS SystemDefs, StringDefs, IODefs, StreamDefs, SegmentDefs, MiscDefs, DirectoryDefs,
++ImageDefs, DisplayDefs
+ CONTROL pl  = BEGIN
+-CheckPoint;
+ VM;
+ AFiles;
+ ThreeWayCore;
+@@ -24,4 +24,3 @@
+ BT;
+ EtherReport;
+ END.
+-

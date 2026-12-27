@@ -1,0 +1,18 @@
+--- parse.mesa
++++ parse.mesa
+@@ -30,12 +30,9 @@
+ -- stmt: var ASS stmt | exp
+ -- ChoiceExp: ThenExp {PALT ThenExp}
+ -- ThenExp: BinaryExp {RARR BinaryExp}
+--- BinaryExp: BinaryExp {(DIV | MAPPLY| GOBBLE| ITER | PLUS | MINUS | CATL | SEQUENCE | EQUAL) PrefixExp} | BinaryExp
+-PrefixExp
+--- PrefixExp:  UNARY PrefixExp | PFUNC1 PrefixExp | MINUS PrefixExp | TILDE PrefixExp | SimpleExp {SEQOF | SEQOFC | OPT |
+-DELETE}
+--- SimpleExp: STR | ID | ZARY | PFUNC | SCREEN | WILD | FAIL | HOLE | LB RB | LB prog RB | LC stmt RC | ID COLON  { =
+-PrefixExp ;}prog | LB prog RB COLON { = PrefixExp ;} prog
++-- BinaryExp: BinaryExp {(DIV | MAPPLY| GOBBLE| ITER | PLUS | MINUS | CATL | SEQUENCE | EQUAL) PrefixExp} | BinaryExp PrefixExp
++-- PrefixExp:  UNARY PrefixExp | PFUNC1 PrefixExp | MINUS PrefixExp | TILDE PrefixExp | SimpleExp {SEQOF | SEQOFC | OPT | DELETE}
++-- SimpleExp: STR | ID | ZARY | PFUNC | SCREEN | WILD | FAIL | HOLE | LB RB | LB prog RB | LC stmt RC | ID COLON  { = PrefixExp ;}prog | LB prog RB COLON { = PrefixExp ;} prog
+ --     | LP stmt RP
+ --
+ -- Convention: peektok is the first token for each of the routines, e.g.

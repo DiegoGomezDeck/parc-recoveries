@@ -40,17 +40,18 @@ result. Each one also tells what was broken, how we found it, and what we have n
 | <a href="alto/pygmalion/README.md"><img src="alto/pygmalion/images/thumbnail.png" width="160" alt="Pygmalion"></a> | Xerox Alto I | [Pygmalion](alto/pygmalion/README.md) | 1975 | The program that gave us icons, typed in from a thesis because the disk was lost, and running again. It learned the factorial once more |
 | <a href="alto/optical-mouse/README.md"><img src="alto/optical-mouse/images/thumbnail.png" width="160" alt="The chip of the optical mouse"></a> | Xerox Alto II, with 3K of control RAM for the pictures | [The chip of the optical mouse](alto/optical-mouse/README.md) | 1981 | The drawing of a chip that sees, with 16 light sensors, open in the program that made it. Builds on [The disk of Stanford](alto/stanford-disk/README.md) |
 | <a href="alto/laurel-jam/README.md"><img src="alto/laurel-jam/images/thumbnail.png" width="160" alt="JaM inside Laurel"></a> | Xerox Alto II with 3K of control RAM | [JaM inside Laurel](alto/laurel-jam/README.md) | 1981 | The language before PostScript, in the window where you write your mail. Builds on [BASIC and Kal](alto/laurel-basic/README.md) |
+| <a href="alto/poplar/README.md"><img src="alto/poplar/images/thumbnail.png" width="160" alt="Poplar"></a> | Xerox Alto II with 3K of control RAM | [Poplar](alto/poplar/README.md) | 1979 | A language for text, with lists that have no end, typed in from its paper listing and running again. Builds on [Mesa 5](alto/mesa-5/README.md) |
 
 There is one folder per platform and, inside it, one per recovery. The Alto comes first; other machines of PARC can follow.
 
 ## No Xerox files here
 
-This repository has only scripts, lists of addresses, notes, screenshots of the programs running and [wallpapers](alto/wallpapers/README.md) made of what they showed, and two pictures of the [chip of the optical mouse](alto/optical-mouse/README.md) made from PARC's drawing. There is one
-exception: the [listing of Pygmalion](alto/pygmalion/README.md#whose-it-is), typed in from the thesis of its author, David Canfield Smith, whose work it is. The files come from the
+This repository has only scripts, lists of addresses, notes, screenshots of the programs running and [wallpapers](alto/wallpapers/README.md) made of what they showed, and two pictures of the [chip of the optical mouse](alto/optical-mouse/README.md) made from PARC's drawing. There are two
+exceptions: the [listing of Pygmalion](alto/pygmalion/README.md#whose-it-is), typed in from the thesis of its author, David Canfield Smith, whose work it is, and the [listing of Poplar](alto/poplar/README.md#whose-it-is), typed in from the scans of the Computer History Museum, the work of Jim Morris, Eric Schmidt and Philip Wadler at Xerox PARC. The files come from the
 [Xerox PARC archive](https://xeroxparcarchive.computerhistory.org/index.html) of the Computer History Museum, which offers them
 "for non-commercial use only", and from other public collections, which each recipe names. Read their terms before you run a recipe, and please
 do not publish the disks you build without checking that you may.
 
 ## License
 
-[MIT](LICENSE), for our scripts and notes. It does not cover the listing of Pygmalion, the chip of the optical mouse, the files that the scripts download, or the programs and pictures that the screenshots and the wallpapers show.
+[MIT](LICENSE), for our scripts and notes. It does not cover the listings of Pygmalion and Poplar, the chip of the optical mouse, the files that the scripts download, or the programs and pictures that the screenshots and the wallpapers show.

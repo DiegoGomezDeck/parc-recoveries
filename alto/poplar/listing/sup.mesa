@@ -1,0 +1,256 @@
+-- sup.mesa last edited by morris, November 7, 1978  2:43 PM
+DIRECTORY
+PLDefs: FROM "PLDefs",
+SystemDefs: FROM "SystemDefs",
+InlineDefs: FROM "InlineDefs";
+
+sup: PROGRAM IMPORTS P:PLDefs, SystemDefs EXPORTS PLDefs  = BEGIN
+--
+TokType: TYPE = PLDefs.TokType;
+NodeType: TYPE = PLDefs.NodeType;
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Register: TYPE = PLDefs.Register;
+--
+PBug: PUBLIC SIGNAL[STRING] = CODE;
+SErr: PUBLIC SIGNAL[est: STRING] = CODE;
+RErr: PUBLIC SIGNAL[est: STRING] = CODE;
+EndDisplay: PUBLIC SIGNAL = CODE;
+Interrupt: PUBLIC SIGNAL = CODE;
+--
+
+ListRecord: TYPE = RECORD[old,new: Node, pref: LONG INTEGER,number: BOOLEAN];
+List: POINTER TO ARRAY OF ListRecord;
+lin: CARDINAL;
+ascii: BOOLEAN;
+Nail: Node;
+
+SortRoutine: PROCEDURE[sym:Symbol,input,func: Node] RETURNS[Node] = BEGIN
+ascii _ FALSE;
+RETURN[sort[input,func]];
+END;
+
+ASortRoutine: PROCEDURE[sym:Symbol,input,func: Node] RETURNS[Node] = BEGIN
+ascii _ TRUE;
+RETURN[sort[input,func]];
+END;
+
+sort: PROCEDURE[input,func: Node] RETURNS[j:Node] = BEGIN
+-- zary
+rr: Register _  P.MRS[];
+i,m: CARDINAL;
+j _ NIL;
+P.R2[@j,@input];
+i _ P.LengthList[input];
+IF i <= 1 THEN j _ input
+ELSE BEGIN
+	input _ P.FixRep[input];
+	List _ P.GetCore[i*SIZE[ListRecord]];
+	lin _ 0;
+	FOR m IN [0..i) DO
+		List[m].number _ FALSE;
+		ENDLOOP;
+	P.Map[input,SR];
+	-- setting up simple random number generaor
+	TreeSort[lin];			-- sort the list
+	j _ P.Alloc[[LIST,,LIST[List[lin-1].old,Nail]]];
+	IF lin > 1 THEN FOR i DECREASING IN [0.. (lin-2)] DO
+		j _ P.Alloc[[LIST,,LIST[List[i].old,j]]];
+		ENDLOOP;
+	SystemDefs.FreeSegment[List];
+	END;
+P.RRS[rr];
+RETURN[j];
+END;
+
+SR: PROCEDURE[n: Node] = BEGIN
+rr: Register _ P.MRS[];
+ns: PLDefs.StreamRecord;
+List[lin].old _ n;
+IF n.Type = LIST THEN n _ n.listhead;
+
+List[lin].new _ n;
+IF List[lin].new.Type ~= STR THEN P.RErr["sort expects a list of strings"L];
+ns _ P.NewStream[List[lin].new];
+P.R[@ns.node];
+List[lin].number _ FALSE;
+IF ~ascii THEN
+	BEGIN
+	c: CHARACTER;
+	neg: BOOLEAN _ FALSE;
+	n: LONG INTEGER _ 0;
+	c _ P.Item[@ns];
+	IF c = '- THEN BEGIN neg _ TRUE; c _ P.Item[@ns] END;
+	IF c=0C THEN GOTO NotNum;
+	UNTIL c=0C DO
+		IF c NOT IN ['0..'9] THEN GOTO NotNum;
+		n _ n*10+ (c-'0);
+		c _ P.Item[@ns];
+		ENDLOOP;
+	IF neg THEN n _ -n;
+	List[lin].number _ TRUE;
+	List[lin].pref _ n
+	EXITS
+	NotNum => NULL;
+	END;
+IF ~List[lin].number  THEN
+	BEGIN
+	s: STRING;
+	ns _ P.NewStream[List[lin].new];
+	s _ LOOPHOLE[@List[lin].pref - 2];
+	s[2] _ P.Item[@ns];
+	s[3] _ P.Item[@ns];
+	s[0] _ P.Item[@ns];
+	s[1] _ P.Item[@ns];
+	END;
+lin _ lin + 1;
+P.RRS[rr];
+END;
+
+TreeSort: PROCEDURE[N: INTEGER] = BEGIN
+t: ListRecord;
+siftUp: PROCEDURE[low, high: INTEGER] =
+	BEGIN k, son: INTEGER;
+	k _ low;
+	DO
+		IF 2*k>high THEN EXIT;
+		IF 2*k+1>high OR LessThan[2*k+1-1, 2*k-1] THEN son _ 2*k ELSE son _ 2*k+1;
+		IF LessThan[son-1, k-1] THEN EXIT;
+		t _ List[son-1]; List[son-1] _ List[k-1]; List[k-1] _ t;
+		k _ son;
+		ENDLOOP;
+	END;
+i: INTEGER;
+FOR i DECREASING IN [1..N/2] DO siftUp[i,N] ENDLOOP;
+FOR i DECREASING IN [1..N) DO
+	t _ List[1-1]; List[1-1] _ List[i+1-1]; List[i+1-1] _ t;
+	siftUp[1,i]
+	ENDLOOP;
+END;
+
+LessThan: PROCEDURE[i,j: INTEGER] RETURNS[BOOLEAN] = BEGIN
+res: INTEGER;
+rr: Register;
+n1, n2: PLDefs.StreamRecord;
+c1,c2: CHARACTER;
+IF List[i].number AND List[j].number THEN BEGIN
+	IF List[i].pref < List[j].pref THEN RETURN[TRUE]
+	ELSE RETURN[FALSE];
+	END;
+IF ~List[i].number AND ~List[j].number THEN BEGIN
+	res _ USC[List[i].pref,List[j].pref];
+
+	IF res ~= 0 THEN RETURN[res= -1];
+	END;
+rr _ P.MRS[];
+n1.node _ n2.node _ NIL;
+P.R2[@n1.node, @n2.node];
+n1 _ P.NewStream[List[i].new];
+n2 _ P.NewStream[List[j].new];
+DO
+	c1 _ P.Item[@n1];
+	c2 _ P.Item[@n2];
+	IF c1 > c2 THEN BEGIN
+		res _ 1;
+		EXIT;
+		END;
+	IF c1 < c2 THEN BEGIN
+		res _ -1;
+		EXIT;
+		END;
+	IF c1 = 0C THEN BEGIN
+		res _ 0;
+		EXIT;
+		END;
+	ENDLOOP;
+P.RRS[rr];
+RETURN[res=-1];
+END;
+
+USC: PROCEDURE[a,b: LONG INTEGER] RETURNS[INTEGER] = BEGIN
+-- unsigned compare, treat a and b as LONG CARDINALS
+-- return -1 if a<b, 0 if a=b, 1 if a>b
+i: InlineDefs.LongCARDINAL _ LOOPHOLE[a];
+j: InlineDefs.LongCARDINAL _ LOOPHOLE[b];
+IF i>j THEN RETURN[1];
+IF i<j THEN RETURN[-1];
+RETURN[0];
+END;
+
+USortRoutine: PROCEDURE[sym:Symbol,input,func: Node] RETURNS[ans:Node] = BEGIN
+-- unary
+rr: Register _ P.MRS[];
+n: Node;
+ans _ NIL;
+P.R[@ans];
+ans _ ASortRoutine[sym,input,func];
+IF ans.listhead=NIL THEN RETURN;
+n _ ans;
+WHILE n.listtail.listhead ~= NIL DO
+	IF Equal[n.listhead,n.listtail.listhead] THEN n^ _ n.listtail^
+	ELSE n _ n.listtail
+	ENDLOOP;
+P.RRS[rr];
+END;
+
+FactorRoutine: PROCEDURE[sym:Symbol,input,func: Node] RETURNS[ans:Node] = BEGIN
+-- unary
+rr: Register _ P.MRS[];
+key, n: Node;
+target: POINTER TO Node;
+Ch: PROCEDURE[n: Node] =
+	BEGIN
+	IF n.Type # LIST AND n.listhead.Type # STR THEN P.RErr["Illegal input to factor"];
+	END;
+ans _ NIL;
+P.R[@ans];
+P.Map[input,Ch];
+ans _ n _ SortRoutine[sym,input,func];
+UNTIL n.listhead=NIL DO
+	key _ n.listhead.listhead;
+	n.listhead _ P.Alloc[[LIST,,LIST[key,
+
+					P.Alloc[[LIST,,LIST[n.listhead.listtail,Nail]]]]]];
+	target _ @n.listhead.listtail.listtail;
+	n_n.listtail;
+	WHILE n.listhead # NIL AND Equal[key,n.listhead.listhead] DO
+		target^ _ P.Alloc[[LIST,,LIST[n.listhead.listtail,Nail]]];
+		target _ @target.listtail;
+		n^ _ n.listtail^
+		ENDLOOP;
+	ENDLOOP;
+P.RRS[rr];
+END;
+
+Equal: PROCEDURE[i,j: Node] RETURNS[res: BOOLEAN] = BEGIN
+rr: Register _ P.MRS[];
+a,b: PLDefs.StreamRecord;
+IF i.Type ~= STR OR j.Type ~= STR THEN P.RErr["usort only compares lists of strings"L];
+a.node _ b.node _ NIL;
+P.R2[@a.node,@b.node];
+a _ P.NewStream[i];
+b _ P.NewStream[j];
+DO
+	IF a.node=NIL THEN BEGIN res _ b.node=NIL; EXIT END;
+	IF b.node=NIL THEN BEGIN res _ FALSE; EXIT END;
+	IF P.Item[@a] ~= P.Item[@b] THEN
+		BEGIN res _ FALSE; EXIT END;
+	ENDLOOP;
+P.RRS[rr];
+END;
+
+SupSetup: PUBLIC PROCEDURE = BEGIN
+[] _ P.Insert["sort"L,ZARY,proc,SortRoutine,PLDefs.Unbound];
+[] _ P.Insert["usort"L,ZARY,proc,USortRoutine,PLDefs.Unbound];
+[] _ P.Insert["asort"L,ZARY,proc,ASortRoutine,PLDefs.Unbound];
+[] _ P.Insert["factor"L,ZARY,proc,FactorRoutine,PLDefs.Unbound];
+SupReset[];
+END;
+
+SupReset: PUBLIC PROCEDURE = BEGIN
+END;
+
+[,,Nail] _ P.GetSpecialNodes[];
+
+END.
+

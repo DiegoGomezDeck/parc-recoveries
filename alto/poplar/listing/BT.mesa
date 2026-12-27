@@ -1,0 +1,191 @@
+DIRECTORY
+PLDefs: FROM "PLDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+SystemDefs: FROM "SystemDefs",
+StringDefs: FROM "StringDefs",
+BTDefs: FROM "BTDefs",
+VMDefs: FROM "VMDefs",
+InlineDefs: FROM "InlineDefs",
+BTreeDefs: FROM "BTreeDefs";
+
+BT: PROGRAM IMPORTS B: BTreeDefs, P:PLDefs, VM: VMDefs, FileSystemDefs, ST: StringDefs, SY: SystemDefs
+EXPORTS BTDefs = BEGIN
+--
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Stream: TYPE = PLDefs.Stream;
+Register: TYPE = PLDefs.Register;
+--
+Fail,Nail: Node;
+
+OBT: TYPE = POINTER TO OBTR;
+OBTR: TYPE = RECORD[
+	password: CARDINAL,
+	tree: BTreeDefs.BTreeHandle,
+	stringFile: VMDefs.FileIndex,
+	btsin: LONG INTEGER];
+Password: CARDINAL = 10067;
+WildNode: TYPE= POINTER TO WildR;
+WildR: TYPE = RECORD[ig: CARDINAL, o: OBT];
+
+BTOpenRoutine: PROCEDURE[s:Symbol,input,n2: Node]
+RETURNS[n: Node] = BEGIN
+	rr: PLDefs.Register _ P.MRS[];
+	st: STRING _ [100];
+	o: OBT = SY.AllocateHeapNode[SIZE[OBTR]];
+	file: FilePageUseDefs.FileHandle;
+	new: BOOLEAN _ TRUE;
+	stringFile: VMDefs.FileIndex;
+	btsin: LONG INTEGER;
+	wild: Node _ P.Alloc[[FAIL,,FAIL[]]];
+	wn: WildNode = LOOPHOLE[wild];
+	n _ Nail;
+	P.R2[@n,@wild];
+	o.password _ Password;
+	P.MakeString[st, input];
+	file _ FileSystemDefs.Open[VM.FS[], st, create !
+	FileSystemDefs.FileAlreadyExists =>
+		BEGIN new _ FALSE; RESUME END];
+	o.tree _ B.CreateBTree[file, new];
+	B.InitializeBTree[o.tree, FirstGE, Eq, TRUE];
+	ST.AppendString[st, ".leaves"];
+	[stringFile, btsin] _
+		VM.OpenRW[st ! FileSystemDefs.FileDoesNotExist => RESUME];
+	o.stringFile _ stringFile;
+	o.btsin _ btsin;
+	wn.o _ o;
+	n _ Nail;
+	n _ P.Alloc[[LIST,,LIST[P.Alloc[[UNARY,,UNARY[P.Lookup["close"], wild]]], n]]];
+	n _ P.Alloc[[LIST,,LIST[P.Alloc[[UNARY,,UNARY[P.Lookup["forget"], wild]]], n]]];
+	n _ P.Alloc[[LIST,,LIST[P.Alloc[[UNARY,,UNARY[P.Lookup["next"], wild]]], n]]];
+	n _ P.Alloc[[LIST,,LIST[P.Alloc[[UNARY,,UNARY[P.Lookup["store"], wild]]], n]]];
+	n _ P.Alloc[[LIST,,LIST[P.Alloc[[UNARY,,UNARY[P.Lookup["fetch"], wild]]], n]]];
+	P.RRS[rr];
+	END;
+
+ErSt: STRING = "illegal call on B-tree routine";
+
+CloseRoutine: PROCEDURE[s:Symbol,input,n2: Node]
+RETURNS[Node] = BEGIN
+	w: WildNode = LOOPHOLE[n2];
+
+	IF w.o.password # Password THEN P.RErr[ErSt];
+	B.ReleaseBTree[w.o.tree];
+	VM.CloseRW[w.o.stringFile, w.o.btsin];
+	SY.FreeHeapNode[w.o];
+	RETURN[Nail];
+	END;
+
+Eq: BTreeDefs.TestKeys =
+	BEGIN
+	RETURN[ST.EqualString[St[a],St[b]]];
+	END;
+
+FirstGE: BTreeDefs.TestKeys =
+	BEGIN
+	as:STRING=St[a];
+	bs:STRING=St[b];
+	pointer: CARDINAL_0;
+	DO
+		IF as.length=pointer THEN RETURN[bs.length=pointer];
+		IF bs.length=pointer THEN RETURN[TRUE];
+		IF as[pointer]<bs[pointer] THEN RETURN[FALSE];
+		IF as[pointer]>bs[pointer] THEN RETURN[TRUE];
+		pointer_pointer+1;
+		ENDLOOP;
+	END;
+
+FetchRoutine: PROCEDURE[s:Symbol,input,n2: Node] RETURNS[n: Node] = BEGIN
+K: STRING _ [100];
+V: RECORD[st: LONG INTEGER, len: CARDINAL];
+w: WildNode = LOOPHOLE[n2];
+IF w.o.password # Password THEN P.RErr[ErSt];
+IF input.Type ~= STR THEN P.RErr["fetch expects string"L];
+IF P.Length[input]>100 THEN P.RErr["key to long (>100)"];
+P.MakeString[K, input];
+IF B.Lookup[w.o.tree,
+	DESCRIPTOR[K,(K.length+1)/2+2],
+	DESCRIPTOR[@V,3]] = 177777B THEN RETURN[Fail];
+IF V.st+V.len<= 177777B THEN
+	n _ P.Alloc[[STR,
+		[FALSE, TRUE, simp, FALSE, w.o.stringFile],
+		STR[[simp[VM.Cardinal[V.st], V.len]]]]]
+ELSE BEGIN s: STRING = SY.AllocateHeapString[V.len];
+	VM.GetString[V.st, V.len, w.o.stringFile, s];
+	n _ P.MakeSTR[s];
+	SY.FreeHeapNode[s];
+	END;
+END;
+
+ForgetRoutine: PROCEDURE[s: Symbol,input,n2: Node] RETURNS[Node] = BEGIN
+K: STRING _ [100];
+w: WildNode = LOOPHOLE[n2];
+IF w.o.password # Password THEN P.RErr[ErSt];
+IF input.Type ~= STR THEN P.RErr["forget expects string"L];
+IF P.Length[input]>100 THEN P.RErr["key to long (>100)"];
+P.MakeString[K, input];
+B.Delete[w.o.tree, DESCRIPTOR[K,(K.length+1)/2+2]];
+RETURN[Nail];
+END;
+
+NextRoutine: PROCEDURE[s:Symbol,input,n2: Node] RETURNS[Node] =
+	BEGIN
+	K: STRING _ [100];
+	N: STRING _ [100];
+	Grab: BTreeDefs.Call =
+		BEGIN
+		IF ST.EqualString[St[k], K] THEN RETURN[TRUE];
+		ST.AppendString[N, St[k]];
+		RETURN[FALSE];
+		END;
+
+	w: WildNode = LOOPHOLE[n2];
+	IF w.o.password # Password THEN P.RErr[ErSt];
+	IF input.Type ~= STR THEN P.RErr["next expects string"L];
+	IF P.Length[input]>100 THEN P.RErr["key to long (>100)"];
+	P.MakeString[K, input];
+	B.Enumerate[w.o.tree, DESCRIPTOR[K,(K.length+1)/2+2], Grab];
+	RETURN[IF N.length=0 THEN Fail ELSE P.MakeSTR[N]];
+	END;
+
+StoreRoutine: PROCEDURE[s:Symbol,input,n2: Node] RETURNS[Node] = BEGIN
+K: STRING _ [100];
+V: RECORD[st: LONG INTEGER, len: CARDINAL];
+st: STRING;
+w: WildNode = LOOPHOLE[n2];
+IF w.o.password # Password THEN P.RErr[ErSt];
+IF ~(input.Type = LIST AND P.LengthList[input] = 2 AND input.left.Type=STR AND input.right.left.Type=STR ) THEN
+P.RErr["store expects a list of two strings"L];
+IF P.Length[input.left]>100 THEN P.RErr["key to long (>100)"];
+P.MakeString[K, input.left];
+st _ SY.AllocateHeapString[VM.Cardinal[P.Length[input.right.left]]];
+P.MakeString[st, input.right.left];
+VM.SetString[w.o.btsin, w.o.stringFile, st];
+V.st _ w.o.btsin;
+V.len _ st.length;
+w.o.btsin _ w.o.btsin+st.length;
+SY.FreeHeapString[st];
+IF K.length MOD 2 = 1 THEN K[K.length] _ 0C;
+B.Insert[w.o.tree, DESCRIPTOR[K, (K.length+1)/2+2], DESCRIPTOR[@V, 3]];
+RETURN[Nail];
+END;
+
+Setup: PUBLIC PROCEDURE =
+	BEGIN
+	[] _ P.Insert["store"L,UNARY,proc,StoreRoutine,PLDefs.Unbound];
+	[] _ P.Insert["fetch"L,UNARY,proc,FetchRoutine,PLDefs.Unbound];
+	[] _ P.Insert["close"L,UNARY,proc,CloseRoutine,PLDefs.Unbound];
+	[] _ P.Insert["forget"L,UNARY,proc,ForgetRoutine,PLDefs.Unbound];
+	[] _ P.Insert["next"L,UNARY,proc,NextRoutine,PLDefs.Unbound];
+	[] _ P.Insert["btopen"L,ZARY,proc,BTOpenRoutine,PLDefs.Unbound];
+	END;
+
+St: PROCEDURE [x: BTreeDefs.Desc] RETURNS [STRING] =
+	BEGIN
+	RETURN[LOOPHOLE[BASE[x]]];
+	END;
+
+[Fail,,Nail] _ P.GetSpecialNodes[];
+END.
+

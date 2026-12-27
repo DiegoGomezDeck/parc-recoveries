@@ -1,0 +1,179 @@
+DIRECTORY
+ovD: FROM "OverviewDefs",
+crD: FROM "CoreDefs",
+SystemDefs: FROM "SystemDefs",
+InlineDefs: FROM "InlineDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+FileSystemDefs: FROM "FileSystemDefs",
+PLDefs: FROM "PLDefs",
+StringDefs: FROM "StringDefs";
+
+AFiles: PROGRAM
+	IMPORTS crD, SY: SystemDefs, ST: StringDefs, PLDefs
+	EXPORTS FilePageUseDefs, FileSystemDefs
+	SHARES crD
+	= BEGIN
+NN: TYPE = CARDINAL;
+
+Transaction: TYPE =  POINTER TO TR;
+
+TR: TYPE = RECORD[
+
+	dmsu: crD.DMSUser,
+
+	prefix: STRING];
+
+File: TYPE = POINTER TO FH;
+
+FH: TYPE = RECORD[ ufh: crD.UFileHandle,
+
+		name: STRING];
+FileHandle: TYPE = FilePageUseDefs.FileHandle;
+FileSystem: TYPE= FileSystemDefs.FileSystem;
+
+PageNumber: TYPE = FilePageUseDefs.PageNumber;
+
+OpenMode: TYPE = FileSystemDefs.OpenMode;
+
+BytesPerPage: NN = 512; -- bytes
+ReadOnly: PUBLIC ERROR = CODE;
+EndOfFile: PUBLIC ERROR = CODE;
+FileAlreadyExists: PUBLIC SIGNAL = CODE;
+FileDoesNotExist: PUBLIC SIGNAL = CODE;
+IllegalFileName: PUBLIC ERROR = CODE;
+DiskError: PUBLIC ERROR [erc: NN] = CODE;
+
+Check: PROCEDURE  [erc: NN] =
+BEGIN
+SELECT erc FROM
+ovD.ok => RETURN;
+ovD.storageNotAvailable => PLDefs.PBug["Disk error- requested storage could not be obtained"L];
+ovD.notAStamp => PLDefs.PBug["Disk error- notAStamp"L];
+ovD.badFieldName => PLDefs.PBug["Disk error- in a message header"L];
+ovD.badFieldBody => PLDefs.PBug["Disk error- in a message header"L];
+ovD.badMailFile => PLDefs.PBug["Disk error- badMailFile"L];
+ovD.tOCNotFound => PLDefs.PBug["Disk error- VirtualizeTOC couldn't find your file. (VirtualMgr)"L];
+ovD.notATOCFile => PLDefs.PBug["Disk error- VirtualizeTOC didn't like your file. (VirtualMgr)"L];
+ovD.tOCOverflow => PLDefs.PBug["Disk error- Too many msgs. from VirtualizeTOC, ExtendTOC."L];
+ovD.cMTooBig => PLDefs.PBug["Disk error-  Attemp to extend CM beyond cMOCharMapTableSize."L];
+ovD.cantAccessMailbox => PLDefs.PBug["Disk error- from MailFileOps."L];
+ovD.ftpError => PLDefs.PBug["Disk error- from Operations"L];
+ovD.notAMailFile => PLDefs.PBug["Disk error-  from MailFileOps."L];
+ovD.badDMSUser => PLDefs.PBug["Disk error- Operations, user and password provided didn't work."L];
+ovD.messageSyntaxError => PLDefs.PBug["Disk error- Operations, error inparsing message to be sent."L];
+ovD.invalidRecipient => PLDefs.PBug["Disk error- Operations, couldn't lookup specified recipient."L];
+ovD.mailboxBusy => PLDefs.PBug["Disk error- Operations, attempt to connect to mail server failed for the indicated reason."L];
+ovD.cantConnect => PLDefs.PBug["Disk error- Operations, generic connection failure."L];
+ovD.noMessagesMoved => PLDefs.PBug["Disk error- Operations, AppendMailToFileOperation moved no messages."L];
+ovD.cancelCode => PLDefs.PBug["Disk error- Operations, generic cancelled by user."L];
+ovD.diskError => PLDefs.RErr["Disk error- An I/O data error (Core)."L];
+ovD.diskCorrupted => PLDefs.RErr["Disk error- Disk structure is logically inconsistent; run Scavenger."L];
+ovD.diskFull => PLDefs.RErr["Disk error- Deleted some files and try again."L];
+ovD.fileInUse => PLDefs.RErr["Disk error- Attempt to open a file that has already been opened (with another UFileHandle), from
+
+OpenFile."L];
+ovD.illegalFilename => PLDefs.RErr["Disk error- Either (1) bad character(s) in filename, or (2) name too long.  From OpenFile."L];
+ovD.fileNotFound => PLDefs.RErr["Disk error- Opening a non-existing file for input only.  From OpenFile."L];
+ovD.fileTooBig => PLDefs.RErr["Disk error- Attempt to extend a file beyond max allowed (from WritePages) or to open a file that is
+already longer than that max (OpenFile)."L];
+ENDCASE => PLDefs.PBug["Disk error- Mystery"L];
+END;
+
+Close: PUBLIC PROCEDURE[fh: FileHandle] =
+	BEGIN
+	f: File = LOOPHOLE[fh];
+	erc: ovD.ErrorCode = crD.CloseFile[f.ufh];
+	Check[erc];
+	SY.FreeHeapString[f.name];
+	SY.FreeHeapNode[f];
+	END;
+
+Delete: PUBLIC PROCEDURE  [fs: FileSystem, fileName: STRING] =
+	BEGIN
+	t: Transaction = LOOPHOLE[fs];
+	f: crD.UFileHandle;
+	erc: NN;
+	[erc, f] _ crD.OpenFile[t.dmsu, [fileName], update];
+	Check[erc];
+	Check[crD.DeleteFile[f]];
+	END;
+
+Login: PUBLIC PROCEDURE  [type: CHARACTER, serverMachine, name, password: STRING]
+		RETURNS [fs: FileSystem] = BEGIN
+	t: Transaction = SY.AllocateHeapNode[SIZE[TR]];
+	t^ _ [[["Morris"], ["Jim"]], ""];
+	fs _ LOOPHOLE[t];
+	END;
+
+Logout: PUBLIC PROCEDURE  [fs: FileSystem] =
+	BEGIN
+	SY.FreeHeapNode[fs];
+	END;
+
+Measure: PUBLIC PROCEDURE  [fh: FileHandle] RETURNS [lastPage,nextByteOnPage,pageSize:CARDINAL] = BEGIN
+	f: File = LOOPHOLE[fh];
+	RETURN[f.ufh.lastFilePage, f.ufh.byteFF, BytesPerPage];
+	END;
+
+Name: PUBLIC PROCEDURE[fh: FileHandle] RETURNS [STRING] =
+	BEGIN
+	RETURN [LOOPHOLE[fh, File].name];
+	END;
+
+Open: PUBLIC PROCEDURE
+	[fs: FileSystem, fileName: STRING, mode: OpenMode]
+	RETURNS [f: FileHandle] =
+	BEGIN
+	t: Transaction = LOOPHOLE[fs];
+	fh: File _ SY.AllocateHeapNode[SIZE[FH]];
+	erc: NN;
+	fh.name _ SY.AllocateHeapString[fileName.length];
+	ST.AppendString[fh.name, fileName];
+	[erc, fh.ufh] _ crD.OpenFile[t.dmsu, [fileName], read];
+	IF erc=ovD.fileNotFound THEN
+		BEGIN
+		IF mode=read THEN ERROR FileDoesNotExist;
+		IF mode=write THEN SIGNAL FileDoesNotExist;
+		[erc, fh.ufh] _ crD.OpenFile[t.dmsu, [fileName], update];
+		END
+	ELSE IF erc=ovD.ok AND mode#read THEN
+		BEGIN
+		Check[crD.CloseFile[fh.ufh]];
+		IF mode=create THEN SIGNAL FileAlreadyExists;
+		[erc, fh.ufh] _ crD.OpenFile[t.dmsu, [fileName], update];
+
+		END;
+	Check[erc];
+	f _ LOOPHOLE[fh];
+	END;
+
+ReadPage: PUBLIC PROCEDURE  [fh: FileHandle, p: PageNumber, b: POINTER] =
+	BEGIN
+	f: File = LOOPHOLE[fh];
+	erc: NN;
+	IF p>=(IF f.ufh.byteFF=0 THEN f.ufh.lastFilePage ELSE f.ufh.lastFilePage+1) THEN
+			ERROR EndOfFile;
+	[erc, ] _ crD.ReadPages[b, 512, p, f.ufh];
+	Check[erc];
+	END;
+
+SetLength: PUBLIC PROCEDURE
+	[fh: FileHandle, lastPage:PageNumber, nextByteOnPage:CARDINAL] = BEGIN
+	f: File = LOOPHOLE[fh];
+	IF f.ufh.access=read THEN ERROR ReadOnly;
+	IF lastPage>f.ufh.lastFilePage
+		OR lastPage=f.ufh.lastFilePage AND nextByteOnPage>f.ufh.byteFF THEN -- lengthen file by writing junk
+		Check[crD.WritePages[LOOPHOLE[0], 512*(lastPage-f.ufh.lastFilePage)+nextByteOnPage, f.ufh.lastFilePage, f.ufh]]
+	ELSE -- shorten file
+		Check[crD.UFileTruncate[lastPage, nextByteOnPage, f.ufh]];
+	END;
+
+WritePage: PUBLIC PROCEDURE  [fh: FileHandle, p: PageNumber, b: POINTER] =
+	BEGIN
+	f: File = LOOPHOLE[fh];
+	IF f.ufh.access=read THEN ERROR ReadOnly;
+	Check[crD.WritePages[b, 512, p, f.ufh]];
+	END;
+
+END.
+

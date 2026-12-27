@@ -1,0 +1,16 @@
+-- storage.Mesa
+
+DIRECTORY SystemDefs:FROM "SystemDefs",
+          StorageDefs:FROM "StorageDefs";
+Storage: PROGRAM IMPORTS SystemDefs EXPORTS StorageDefs =
+  PUBLIC BEGIN
+
+Allocate:PROCEDURE[size:CARDINAL] RETURNS[POINTER]=
+  BEGIN  RETURN[SystemDefs.AllocateHeapNode[size]];  END;
+
+Free:PROCEDURE[p:POINTER]=
+  BEGIN  SystemDefs.FreeHeapNode[p];  END;
+
+
+END.
+

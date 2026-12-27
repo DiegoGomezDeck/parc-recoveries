@@ -1,0 +1,133 @@
+-- ThreeWayCore.mesa: Core's files on the Alto's own disk, over Mesa's SegmentDefs.
+DIRECTORY
+crD: FROM "CoreDefs",
+ovD: FROM "OverviewDefs",
+InlineDefs: FROM "InlineDefs",
+SegmentDefs: FROM "SegmentDefs",
+SystemDefs: FROM "SystemDefs";
+
+ThreeWayCore: PROGRAM IMPORTS InlineDefs, SegmentDefs, SystemDefs
+	EXPORTS crD SHARES SegmentDefs = BEGIN OPEN SegmentDefs;
+
+UFileHandle: TYPE = crD.UFileHandle;
+BytesPerPage: CARDINAL = 512;
+WordsPerPage: CARDINAL = 256;
+ReadPage: AccessOptions = Read;
+ReadWritePage: AccessOptions = Read+Write;
+Direction: TYPE = {fromFile, toFile};
+Update: AccessOptions = Read+Write+Append;
+
+OpenFile: PUBLIC PROCEDURE[user: crD.DMSUser, filename: crD.UFilename, mode: crD.OpenMode]
+	RETURNS[ovD.ErrorCode, UFileHandle] =
+	BEGIN
+	file: FileHandle;
+	uFH: UFileHandle;
+	IF filename.name.length = 0 THEN RETURN[ovD.illegalFilename, NIL];
+	file _ NewFile[filename.name,
+		IF mode = read THEN Read ELSE Update,
+		IF mode = read THEN OldFileOnly ELSE DefaultVersion
+		! FileNameError => GOTO notFound];
+	LockFile[file];	-- or Mesa releases it when its last segment is deleted
+	uFH _ SystemDefs.AllocateHeapNode[SIZE[crD.UFileObject]];
+	uFH^ _ [mode, 0, 0, file];
+	FindLength[uFH];
+	RETURN[ovD.ok, uFH];
+	EXITS notFound => RETURN[ovD.fileNotFound, NIL];
+	END;
+
+CloseFile: PUBLIC PROCEDURE[uFH: UFileHandle] RETURNS[ovD.ErrorCode] =
+	BEGIN
+	IF uFH = NIL THEN RETURN[ovD.ok];
+	UnlockFile[uFH.handle];
+	IF uFH.handle.segcount = 0 THEN ReleaseFile[uFH.handle];
+	SystemDefs.FreeHeapNode[uFH];
+	RETURN[ovD.ok];
+	END;
+
+DeleteFile: PUBLIC PROCEDURE[uFH: UFileHandle] RETURNS[ovD.ErrorCode] =
+	BEGIN
+	IF uFH = NIL THEN RETURN[ovD.ok];
+	IF uFH.handle.segcount # 0 THEN RETURN[ovD.fileInUse];
+	UnlockFile[uFH.handle];
+	DestroyFile[uFH.handle];
+	SystemDefs.FreeHeapNode[uFH];
+	RETURN[ovD.ok];
+	END;
+
+UFileTruncate: PUBLIC PROCEDURE[lastPage: crD.PageNumber, byteFF: crD.PageByte, uFH: UFileHandle]
+	RETURNS[ovD.ErrorCode] =
+	BEGIN
+	SetLength[uFH, lastPage, byteFF];
+	RETURN[ovD.ok];
+	END;
+
+ReadPages: PUBLIC PROCEDURE[buffer: POINTER, byteCount: CARDINAL,
+		pageNumber: crD.PageNumber, uFH: UFileHandle]
+	RETURNS[erc: ovD.ErrorCode, bytesRead: CARDINAL] =
+	BEGIN
+	erc _ ovD.ok;
+	bytesRead _ 0;
+	UNTIL bytesRead >= byteCount OR pageNumber > uFH.lastFilePage DO
+		CopyPage[uFH, pageNumber, buffer, fromFile];
+		bytesRead _ bytesRead +
+			(IF pageNumber = uFH.lastFilePage THEN uFH.byteFF ELSE BytesPerPage);
+		buffer _ buffer + WordsPerPage;
+		pageNumber _ pageNumber + 1;
+		ENDLOOP;
+	END;
+
+WritePages: PUBLIC PROCEDURE[buffer: POINTER, byteCount: CARDINAL,
+		pageNumber: crD.PageNumber, uFH: UFileHandle]
+	RETURNS[erc: ovD.ErrorCode] =
+	BEGIN
+	lastPage: crD.PageNumber = pageNumber + byteCount/BytesPerPage;
+	byteFF: crD.PageByte = byteCount MOD BytesPerPage;
+	pages: CARDINAL = (byteCount + BytesPerPage - 1)/BytesPerPage;
+	i: CARDINAL;
+	IF lastPage > uFH.lastFilePage OR
+		(lastPage = uFH.lastFilePage AND byteFF > uFH.byteFF) THEN
+			SetLength[uFH, lastPage, byteFF];
+	IF buffer # LOOPHOLE[0] THEN	-- AFiles lengthens a file with no data
+		FOR i IN [0..pages) DO
+			CopyPage[uFH, pageNumber+i, buffer + i*WordsPerPage, toFile];
+			ENDLOOP;
+	RETURN[ovD.ok];
+	END;
+
+-- Mesa's file page 0 is the leader page, so data page p is file page p+1.
+
+FindLength: PROCEDURE[uFH: UFileHandle] =
+	BEGIN
+	page: PageNumber;
+	byte: CARDINAL;
+	[page, byte] _ GetEndOfFile[uFH.handle];
+	IF byte = BytesPerPage THEN
+		BEGIN uFH.lastFilePage _ page; uFH.byteFF _ 0 END
+	ELSE
+		BEGIN uFH.lastFilePage _ page-1; uFH.byteFF _ byte END;
+	END;
+
+SetLength: PROCEDURE[uFH: UFileHandle, lastPage: crD.PageNumber, byteFF: crD.PageByte] =
+	BEGIN
+	IF lastPage = uFH.lastFilePage AND byteFF = uFH.byteFF THEN RETURN;
+	SetEndOfFile[uFH.handle, lastPage+1, byteFF];
+	uFH.lastFilePage _ lastPage;
+	uFH.byteFF _ byteFF;
+	END;
+
+CopyPage: PROCEDURE[uFH: UFileHandle, page: crD.PageNumber, buffer: POINTER,
+		direction: Direction] =
+	BEGIN
+	seg: FileSegmentHandle = NewFileSegment[uFH.handle, page+1, 1,
+		IF direction = fromFile THEN ReadPage ELSE ReadWritePage];
+	SwapIn[seg];
+	IF direction = fromFile THEN
+		InlineDefs.COPY[from: FileSegmentAddress[seg], to: buffer, nwords: WordsPerPage]
+	ELSE
+		InlineDefs.COPY[from: buffer, to: FileSegmentAddress[seg], nwords: WordsPerPage];
+	Unlock[seg];
+	SwapOut[seg];
+	DeleteFileSegment[seg];
+	END;
+
+END.

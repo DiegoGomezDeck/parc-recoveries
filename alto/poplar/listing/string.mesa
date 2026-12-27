@@ -1,0 +1,543 @@
+DIRECTORY
+VMDefs: FROM "VMDefs",
+PLDefs: FROM "PLDefs",
+DispDefs: FROM "DispDefs",
+IODefs: FROM "IODefs",
+InlineDefs: FROM "InlineDefs",
+MiscDefs: FROM "MiscDefs",
+SystemDefs: FROM "SystemDefs";
+
+string: PROGRAM IMPORTS VM: VMDefs, DispDefs, P:PLDefs, SystemDefs, MiscDefs, InlineDefs EXPORTS PLDefs  = BEGIN
+--
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+String: TYPE = PLDefs.String;
+Stream: TYPE = PLDefs.Stream;
+Register: TYPE = PLDefs.Register;
+LongCARDINAL: TYPE = InlineDefs.LongCARDINAL;
+cdebug: BOOLEAN = PLDefs.cdebug;
+--
+StringSize: LONG INTEGER = 177777B;
+sin: CARDINAL;
+Bit: ARRAY[0..15] OF CARDINAL = [
+1B,2B,4B,10B,20B,40B,100B,200B,
+400B,1000B,2000B,4000B,10000B,20000B,40000B,100000B];
+StringBitMap: POINTER TO ARRAY OF CARDINAL;
+RangeSize: CARDINAL = 384;
+Range: POINTER TO ARRAY[0..RangeSize) OF RangeRecord;
+RangeRecord: TYPE = RECORD[
+	old,new: CARDINAL
+	];
+inx: CARDINAL;
+StringGarbageCollect: BOOLEAN _ TRUE;
+StringChanged: BOOLEAN;
+MinFileStringSize: CARDINAL = 256;
+MinCatSize: CARDINAL = 100;
+MinCoerceSize: CARDINAL = 100;
+LayMax: CARDINAL;
+Def: PLDefs.DesRecord = [FALSE, FALSE, simp, FALSE, 0]; --default
+-- one may not assume that for cat STRs n1 is of non-zero length; it may be empty
+MTSt: Node;
+
+AppendDigits: PROCEDURE [of: LONG INTEGER] =
+	-- of will be non-neg
+	BEGIN
+	ii: LONG INTEGER;
+	Check[1];
+	IF of<10 THEN
+		BEGIN
+		VM.SetSChar[sin,0,VM.Cardinal[of] + '0];
+		sin _ sin + 1;
+		RETURN;
+		END;
+	AppendDigits[of/10];
+	ii _ of - ((of/10)*10);
+	VM.SetSChar[sin,0,VM.Cardinal[ii] + '0];
+	sin _ sin + 1;
+	END;
+
+Check: PROCEDURE[i: LONG INTEGER] = BEGIN
+-- There is space for i more chars in VMFile
+IF sin + i >= StringSize THEN P.RErr["Too many strings in memory for program"L];
+END;
+
+Coerce: PUBLIC PROCEDURE[n: Node] RETURNS[ans: Node] = BEGIN
+-- n is a STR - make sure it is represented as a simple string in memory
+-- i.e., convert from file or cat to simp
+rr: Register;
+ns: PLDefs.StreamRecord;
+ii: LONG INTEGER;
+j,m: CARDINAL;
+IF n = NIL OR n.Type ~= STR THEN P.PBug["coerce wants string"L];
+IF n.Des.s = simp AND n.Des.fi=0 THEN RETURN[n];
+
+rr _ P.MRS[];
+ii _ P.Length[n];
+Check[ii];
+ns _ NewStream[n];
+P.R[@ns.node];
+m _ VM.Cardinal[ii];
+FOR j IN [0..m) DO
+	VM.SetSChar[sin+j, 0, Item[@ns]];
+	ENDLOOP;
+ans _ P.Alloc[[STR,Def,STR[[simp[sin,m]]]]];
+sin _ sin + m;
+StringChanged _ TRUE;
+P.RRS[rr];
+END;
+
+FileRoutine: PUBLIC PROCEDURE[s: Symbol,name,n2: Node] RETURNS[Node] = BEGIN
+RETURN[CommonFileRoutine[name, FALSE]];
+END;
+
+CFileRoutine: PUBLIC PROCEDURE[s: Symbol,name,n2: Node] RETURNS[Node] = BEGIN
+RETURN[CommonFileRoutine[name, TRUE]];
+END;
+
+CommonFileRoutine: PROCEDURE[name: Node, coerce:BOOLEAN] RETURNS[ans:Node] = BEGIN
+fname: STRING _ [100];
+rr: Register _ P.MRS[];
+fi: PLDefs.FileIndex;
+len: LONG INTEGER;
+IF name = NIL OR name.Type ~= STR THEN P.RErr["File name must be string"L];
+IF P.Length[name] >= 100 THEN P.RErr["File name too long (>100)"L];
+ans _ NIL;
+P.R[@ans];
+MakeString[fname,name];
+[fi, len] _ VM.Open[fname];
+IF fi=0 THEN ans _ P.Alloc[[FAIL,,FAIL[]]]
+ELSE IF len>177777B THEN P.RErr["File to big (>64K bytes)"]
+ELSE BEGIN
+	ans _ P.Alloc[[STR,[,,simp,,fi],STR[[simp[0,VM.Cardinal[len]]]]]];
+	IF coerce OR ans.str.length < MinCoerceSize THEN ans _ P.Coerce[ans];
+	END;
+P.RRS[rr];
+END;
+
+Item: PUBLIC PROCEDURE[s: Stream] RETURNS[c: CHARACTER] = BEGIN
+-- the string in s must have been linearized!!!
+-- i.e. at worst, it is a right linear tree of cat nodes.
+IF s.node=NIL THEN RETURN[0C];
+c _ s.buff[s.cp];
+s.cp_s.cp+1;
+IF s.cp=s.len THEN LoadBuff[s];
+END;
+
+LoadBuff: PUBLIC PROCEDURE[s: Stream] =
+	BEGIN
+	n: Node _ s.node;
+	slength,bite: CARDINAL;
+	WHILE n.Des.s=cat DO  --iterate only to discard empty strings
+			IF s.posn # n.str.n1.str.length THEN
+				BEGIN n_n.str.n1; EXIT END;
+			s.node_n_n.str.n2;
+			s.posn _ 0;
+			ENDLOOP;
+	-- n is simp
+	slength_n.str.length;
+	IF s.posn=slength THEN -- n must have been simp at start
+		s.node_NIL
+	-- now old nodes have be thrown away if necessary
+	-- slength is size of n
+	ELSE BEGIN
+		bite _ MIN[slength-s.posn, PLDefs.SBSize];
+		s.cp _ PLDefs.SBSize; -- pretending it's a string
+		VM.GetString[n.str.start+s.posn, bite, n.Des.fi, LOOPHOLE[s]];
+
+		s.posn_s.posn+bite;
+		s.cp_0;
+		END;
+	END;
+
+MakeInteger: PUBLIC PROCEDURE[n: Node] RETURNS[cnt: LONG INTEGER] = BEGIN
+i,j: CARDINAL;
+a,b: LONG INTEGER;
+s: String;
+wk: STRING _ [20];
+IF n.Type ~= STR THEN P.RErr["Expecting integer as a string"L];
+IF P.Length[n] = 0 THEN P.RErr["String is not a number"L];
+IF P.Length[n] >20 THEN P.RErr["Number too big (>20 digits)"L];
+s _ @n.str;
+j _ 0;
+cnt _ 0;
+IF n.Des.s = simp THEN BEGIN
+	VM.GetString[s.start,s.length,n.Des.fi,wk];
+	IF wk[0] = '- THEN j _ 1;
+	FOR i IN [j..s.length) DO
+		IF wk[i] ~IN ['0..'9] THEN P.RErr["String is not a number"L];
+		cnt _ cnt *10 + (wk[i]-'0);
+		ENDLOOP;
+	END
+ELSE IF n.Des.s = cat THEN BEGIN
+	a _ MakeInteger[s.n1];
+	b _ MakeInteger[s.n2];
+	THROUGH[1..VM.Cardinal[P.Length[s.n2]]] DO
+		a _ a * 10;
+		ENDLOOP;
+	cnt _ a+b;
+	END
+ELSE P.PBug["unknown variant"L];
+IF j = 1 THEN cnt _ -cnt;
+END;
+
+MakeNUM: PUBLIC PROCEDURE[i: LONG INTEGER] RETURNS [n: Node] =
+	BEGIN
+	rr: Register;
+	n _ P.Alloc[[STR,Def,STR[[simp[sin, 0]]]]];
+	n.str.start _ sin; -- shoudn't be necesary, GC bug
+	rr _ P.MRS[];
+	P.R[@n];
+	IF i < 0 THEN BEGIN
+		i _ -i;
+		VM.SetSChar[sin, 0, '-];
+		sin _ sin + 1;
+		END;
+	AppendDigits[i];
+	n.str.length _ sin - n.str.start;
+	StringChanged _ TRUE;
+	P.RRS[rr];
+	END;
+
+MakeSTR: PUBLIC PROCEDURE[s: STRING] RETURNS[n:Node] = BEGIN
+IF s.length=0 THEN RETURN[MTSt];
+Check[s.length];
+VM.SetString[sin, 0, s];
+n _ P.Alloc[[STR,Def,STR[[simp[sin,s.length]]]]];
+sin _ sin + s.length;
+StringChanged _ TRUE;
+END;
+
+MakeString: PUBLIC PROCEDURE[s: STRING,n: Node] = BEGIN
+i: CARDINAL _ 0;
+ns: PLDefs.StreamRecord;
+rr: Register _ P.MRS[];
+ns _ P.NewStream[n];
+P.R[@ns.node];
+WHILE ns.node ~= NIL DO
+	IF i >= s.maxlength THEN P.RErr["String too big for makestring"L];
+	s[i] _ P.Item[@ns];
+
+	i _ i + 1;
+	ENDLOOP;
+s.length _ i;
+P.RRS[rr];
+END;
+
+NewStream: PUBLIC PROCEDURE[n: Node] RETURNS[s: PLDefs.StreamRecord] = BEGIN
+-- assume STR w/cat node is non-empty
+-- the value returned node must be registered by caller:
+IF n = NIL OR n.Type ~= STR THEN P.PBug["NewStream expects a STR"L];
+IF n.Des.s ~= cat AND P.Length[n] = 0 THEN n _ NIL
+ELSE IF ~n.Des.b THEN [n,] _ P.LinearSTR[n];
+s _ [len: 0, cp: 0, buff:, node: n, posn: 0];
+LoadBuff[@s];
+END;
+
+SimpConcat: PROCEDURE[i, j: Node] RETURNS [n: Node] = BEGIN
+-- i, j are STRs, i.Des.s = simp  AND j.Des.s = simp
+a, in: CARDINAL;
+s: String;
+g,h: CARDINAL;
+g _ i.str.length;
+h _ j.str.length;
+IF g = 0 THEN RETURN[j];
+IF h = 0 THEN RETURN[i];
+a _ i.str.start + g;
+IF i.Des.fi=j.Des.fi AND a = j.str.start THEN
+	n _ P.Alloc[[STR,[,,simp,,i.Des.fi],STR[[simp[i.str.start,g+h]]]]]
+ELSE IF i.Des.fi=0 AND a=sin AND h<MinCatSize THEN  -- can just bang onto end
+	BEGIN
+	-- too small, make a new STR
+	wk: STRING = SystemDefs.AllocateHeapString[h];
+	BEGIN ENABLE UNWIND => SystemDefs.FreeHeapString[wk];
+	Check[h];
+	s _ @j.str;
+	VM.GetString[s.start,h,j.Des.fi,wk];
+	VM.SetString[sin, 0, wk];
+	sin _ sin + h;
+	StringChanged _ TRUE;
+	n _ P.Alloc[[STR,Def,STR[[simp[i.str.start,g+h]]]]];
+	SystemDefs.FreeHeapString[wk];
+	END;
+	END
+ELSE IF g + h < MinCatSize THEN BEGIN
+	-- too small, make a new STR
+	wk: STRING = SystemDefs.AllocateHeapString[MAX[g,h]];
+	BEGIN ENABLE UNWIND => SystemDefs.FreeHeapString[wk];
+	Check[g+h];
+	in _ sin;
+	s _ @i.str;
+	VM.GetString[s.start,g,i.Des.fi,wk];
+	VM.SetString[sin, 0, wk];
+	sin _ sin + g;
+	s _ @j.str;
+	VM.GetString[s.start,h,j.Des.fi,wk];
+	VM.SetString[sin, 0, wk];
+	sin _ sin + h;
+	StringChanged _ TRUE;
+	n _ P.Alloc[[STR,Def,STR[[simp[in,sin-in]]]]];
+	SystemDefs.FreeHeapString[wk];
+	END;
+	END
+ELSE n _ P.Alloc[[STR,[,,cat,,],STR[[cat[i,j]]]]];
+END;
+
+SkipStream: PUBLIC PROCEDURE[s: Stream,inx: LONG INTEGER] = BEGIN
+n: Node;
+ii: LONG INTEGER;
+-- discard buffer
+s.posn _ s.posn - (s.len-s.cp);
+s.cp _ s.len _ 0;
+WHILE s.node ~= NIL DO
+
+	n _ s.node;
+	IF n.Des.s = simp THEN BEGIN
+		ii _ n.str.length;
+		s.posn _ s.posn + VM.Cardinal[inx];
+		IF s.posn > ii THEN P.PBug["bad string length skip"L];
+		IF s.posn = ii THEN s.node _ NIL;
+		RETURN;
+		END
+	ELSE IF n.Des.s = cat THEN BEGIN
+		ii _ P.Length[n.str.n1];
+		IF s.posn + inx >= ii THEN BEGIN
+			inx _ inx - (ii-s.posn);
+			s.posn _ 0;
+			s.node _ s.node.str.n2;
+			END
+		ELSE BEGIN
+			s.posn _ s.posn + VM.Cardinal[inx];
+			RETURN;
+			END
+		END
+	ELSE P.PBug["unknown str type - skipstream"L];
+	ENDLOOP;
+IF inx > 0 THEN P.PBug["skip past end"L];
+LoadBuff[s];
+END;
+
+StringConcat: PUBLIC PROCEDURE[i, j: Node] RETURNS [n: Node] = BEGIN
+IF i.Type # STR OR j.Type # STR THEN P.PBug["Bad concat"L];
+-- try to avoid making CAT node
+IF i.Des.s = simp THEN
+	BEGIN
+	IF j.Des.s = simp THEN RETURN[SimpConcat[i,j]];
+	IF j.str.n1.Des.s=simp AND
+		i.str.length+j.str.n1.str.length<MinCatSize THEN
+			RETURN[P.Alloc[[STR,[,,cat,,],
+				STR[[cat[SimpConcat[i, j.str.n1],j.str.n2]]]]]];
+	END;
+IF j.Des.s = simp THEN
+	BEGIN
+	-- i.Des.s=cat
+	IF i.str.n2.Des.s=simp AND
+		j.str.length+i.str.n2.str.length<MinCatSize THEN
+			RETURN[P.Alloc[[STR,[,,cat,,],
+				STR[[cat[i.str.n1, SimpConcat[i.str.n2, j]]]]]]];
+	END;
+RETURN[P.Alloc[[STR,[,,cat,,],STR[[cat[i,j]]]]]];
+END;
+
+Sub: PUBLIC PROCEDURE[n: Node,inx: LONG INTEGER] RETURNS[CHARACTER] = BEGIN
+i: CARDINAL;
+len: LONG INTEGER;
+DO
+	IF n = NIL OR n.Type ~= STR OR inx < 0 THEN P.PBug["bad sub"L];
+	IF n.Des.s = simp THEN BEGIN
+		IF inx >= n.str.length THEN P.RErr["bad length - sub"L];
+		i _ VM.Cardinal[inx];
+		RETURN[VM.GetSChar[n.str.start + i, n.Des.fi]];
+		END
+	ELSE IF n.Des.s = cat THEN BEGIN
+		len _ P.Length[n.str.n1];
+		-- recursion
+		IF len > inx THEN n _ n.str.n1
+		ELSE BEGIN
+			n _ n.str.n2;
+			inx _ inx - len;
+			END;
+		END
+	ELSE P.PBug["invalid str"L];
+	ENDLOOP;
+END;
+
+SubString: PUBLIC PROCEDURE[n: Node, ii, jj: LONG INTEGER] RETURNS [ans: Node] =
+
+	BEGIN
+	-- ii if the first char, jj-1 is the last char returned
+	rr: Register _ P.MRS[];
+	ns1, ns2: Node _ NIL;
+	str: String;
+	P.R2[@ns1, @ns2];
+	str _ @n.str;
+	IF ii>=jj THEN ans_MTSt
+	ELSE IF ii = 0 AND P.Length[n] = jj THEN ans _ n
+	ELSE IF n.Des.s = simp THEN BEGIN
+		i, j: CARDINAL;
+		i _ VM.Cardinal[ii];
+		j _ VM.Cardinal[jj];
+		IF j > str.length THEN P.PBug["SubString out of bounds"L];
+		ans _P.Alloc[[STR,[,,simp,,n.Des.fi],STR[[simp[str.start+i, j-i]]]]];
+		 -- disable this for a while
+		IF FALSE AND ans.Des.fi # 0 AND ans.str.length<MinFileStringSize THEN
+			BEGIN
+			wk: STRING _ [256];
+			VM.GetString[ans.str.start, ans.str.length, n.Des.fi, wk];
+			Check[ans.str.length];
+			VM.SetString[sin, 0, wk];
+			ans.Des.fi_0;
+			ans.str.start _ sin;
+			sin _ sin+ans.str.length;
+			StringChanged _ TRUE;
+			END;
+		END
+	ELSE IF n.Des.s = cat THEN
+		BEGIN
+		kk: LONG INTEGER _ P.Length[str.n1];
+		IF kk <= ii THEN ans _ SubString[str.n2,ii-kk,jj-kk]
+		ELSE IF jj<kk THEN ans _ SubString[str.n1, ii, jj]
+		ELSE BEGIN
+			ns1 _ SubString[str.n1,ii,kk];
+			ns2 _ SubString[str.n2,0,jj-kk];
+			ans _ P.StringConcat[ns1, ns2];
+			END
+		END
+	ELSE P.PBug["unknown variant"L];
+	P.RRS[rr];
+	END;
+
+
+
+-- String Garbage Collection
+
+Mask: PROCEDURE[w1,b1,w2,b2: CARDINAL] = BEGIN
+ONES: CARDINAL = 177777B;
+i: CARDINAL;
+top: CARDINAL;
+IF w1 > w2 OR (w1=w2 AND b1 > b2) THEN P.RErr["bit map bad"L];
+top _ IF w1 = w2 THEN b2 ELSE 15;
+FOR i IN [b1..top] DO
+	StringBitMap[w1] _ InlineDefs.BITOR[StringBitMap[w1],Bit[i]];
+	ENDLOOP;
+IF w1 = w2 THEN RETURN;
+FOR i IN (w1..w2) DO
+	StringBitMap[i] _ ONES;
+	ENDLOOP;
+FOR i IN [0..b2] DO
+	StringBitMap[w2] _ InlineDefs.BITOR[StringBitMap[w2],Bit[i]];
+	ENDLOOP;
+END;
+
+BitSet: PROCEDURE[i: CARDINAL] RETURNS[BOOLEAN] = BEGIN
+w,b,m: CARDINAL;
+w _ i/16;
+b _ i MOD 16;
+-- is the bit b in word w set?
+m _ Bit[b];
+RETURN[InlineDefs.BITAND[StringBitMap[w],m] ~= 0];		-- if set will be true
+
+END;
+
+LayOutBits: PUBLIC PROCEDURE[n: Node] = BEGIN
+i: CARDINAL;
+i1,i2,j1,j2: CARDINAL;
+s: String;
+IF ~StringGarbageCollect OR ~StringChanged THEN RETURN;
+IF n = NIL OR n.Type ~= STR OR n.Des.s ~= simp THEN RETURN;
+s _ @n.str;
+i1 _ s.start/16;
+i2 _ s.start MOD 16;
+i _ IF s.length > 0 THEN s.start + s.length - 1 ELSE s.start;
+j1 _ i/16;
+j2 _ i MOD 16;
+Mask[i1,i2,j1,j2];
+IF LayMax < i THEN LayMax _ i;
+-- IF i >= sin THEN P.PBug["i > sin"L];
+END;
+
+StringGC: PUBLIC PROCEDURE = BEGIN
+StringBitMap _ P.GetCore[(sin+15)/16];
+Range _ P.GetCore[RangeSize * SIZE[RangeRecord]];
+MiscDefs.Zero[StringBitMap,(sin+15)/16];
+LayMax _ 0;
+END;
+
+EndStringGC: PUBLIC PROCEDURE = BEGIN
+SystemDefs.FreeSegment[StringBitMap];
+SystemDefs.FreeSegment[Range];
+END;
+
+DoTransfer: PUBLIC PROCEDURE = BEGIN
+i,j: CARDINAL;
+run: BOOLEAN;
+-- i is the old subscript, j the new one
+Range[0] _ [0,0];
+inx _ 1;
+IF ~StringGarbageCollect OR ~StringChanged THEN RETURN;
+IF cdebug THEN DispDefs.WF1["SOlde: %u, "L,sin];
+run _ FALSE;
+j _ 1;
+FOR i IN [1..LayMax] DO
+	IF BitSet[i] THEN BEGIN
+		IF ~run THEN BEGIN
+			Range[inx] _ [i,j];
+			inx _ inx + 1;
+			IF inx >= RangeSize THEN P.RErr["Too many small strings"L];
+			run _ TRUE;
+			END;
+		IF i # j THEN VM.SetSChar[j, 0, VM.GetSChar[i,0]];
+		j _ j + 1;
+		END
+	ELSE run _ FALSE;
+	ENDLOOP;
+Range[inx] _ [LayMax+1,j];
+inx _ inx + 1;
+-- IF LayMax >= sin THEN P.PBug["Layout touched bit> old sin"L];
+sin _ j;
+IF cdebug THEN DispDefs.WF1["SNewe %u, "L,sin];
+StringChanged _ FALSE;
+END;
+
+-- put in new values
+Transfer: PUBLIC PROCEDURE[n:Node] = BEGIN
+s: String;
+j,d: CARDINAL;
+IF ~StringGarbageCollect OR inx <= 2  THEN RETURN;
+IF n = NIL OR n.Type ~= STR OR n.Des.s ~= simp OR n.Des.fi # 0 THEN RETURN;
+s _ @n.str;
+j _ 1;
+-- note that this is linear search
+WHILE j < inx DO
+
+	IF s.start < Range[j].old THEN EXIT;
+	j _ j + 1;
+	ENDLOOP;
+IF s.start + s.length > StringSize THEN P.PBug["bad string index"L];
+IF j >= inx THEN P.PBug["transfer cant happen"L];
+-- this run begins at Range[j-1].old
+d _ s.start - Range[j-1].old;
+s.start _ Range[j-1].new + d;
+IF s.start + s.length > StringSize THEN P.PBug["bad string index1"L];
+END;
+
+StringDebugging: PUBLIC PROCEDURE = BEGIN
+END;
+
+StringSetup: PUBLIC PROCEDURE = BEGIN
+-- must follow vmsetup
+sin _ 1;
+[] _ P.Insert["file"L,ZARY,proc,FileRoutine,PLDefs.Unbound];
+[] _ P.Insert["cfile"L,ZARY,proc,CFileRoutine,PLDefs.Unbound];
+StringChanged _ FALSE;
+END;
+
+StringCleanup: PUBLIC PROCEDURE = BEGIN
+END;
+
+GetSin: PUBLIC PROCEDURE RETURNS[CARDINAL] = BEGIN
+RETURN[sin];
+END;
+
+[,MTSt,] _ P.GetSpecialNodes[];
+END.
+

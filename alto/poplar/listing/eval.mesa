@@ -1,0 +1,770 @@
+DIRECTORY
+PLDefs: FROM "PLDefs",
+DispDefs: FROM "DispDefs",
+SystemDefs: FROM "SystemDefs",
+IODefs: FROM "IODefs",
+StreamDefs: FROM "StreamDefs",
+RouteDefs: FROM "RouteDefs",
+InlineDefs: FROM "InlineDefs",
+StringDefs: FROM "StringDefs";
+
+-- written by Morris and Schmidt
+-- modified by Wadler for lazy eval, 7/13/79
+
+-- functions return a lazy value, which is
+--    a.  a list with expressions for its head and tail  (any necessary parts are in closures)
+-- or  b.  a completely evaluated expression
+-- in either case the e bit is set.
+
+-- parameters and returned values of procedures are registered only
+-- if they are used for accumulating intermediate answers.
+-- a parameter variable is not registered if it is only set to a component of
+-- itself, or the ZEval of a component of itself, e.g. val _ ZEval[val.listail].
+-- all other node variables are always registered.
+
+eval: PROGRAM IMPORTS P: PLDefs, DispDefs, StreamDefs, RouteDefs EXPORTS PLDefs = BEGIN
+--
+TokType: TYPE = PLDefs.TokType;
+NodeType: TYPE = PLDefs.NodeType;
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Register: TYPE = PLDefs.Register;
+GlobalEnv: Node _ NIL;
+--
+Fail,MTSt,Nail: Node;
+
+Apply: PROCEDURE[val, func: Node] RETURNS [ret: Node] =
+-- apply func to val
+-- assumes val is not evaluated, but func is
+BEGIN
+CK;
+IF func.Type = UNARY OR func.Type = ZARY THEN
+	ret _ func.unary.proc[func.unary,ZEval[val],func.uexp]
+ELSE IF func.Type = CLOSURE AND func.exp.Type=FCN THEN
+	BEGIN
+	rr : Register = P.MRS[];
+	nev: Node _ NIL;
+	P.R[@nev];
+	nev _ ExtendEnv[func.env, func.exp.parms, val];  -- bind parameters
+	ret _ Eval[func.exp.fcn, nev];
+	P.RRS[rr];
+	END
+ELSE IF func.Type = CLOSURE AND func.exp.Type=PATTERN AND ZEval[val].Type=STR THEN
+	ret _ Match[val, func.exp.pattern, func.env]
+ELSE IF func.Type=LIST THEN
+	BEGIN
+	rr: Register = P.MRS[];
+	r1, r2: Node _ NIL;
+	P.R2[@r1, @r2];
+	IF func.listhead = NIL THEN
+		ret _ Nail
+	ELSE
+		BEGIN
+		ret _ P.Alloc[[LIST,,LIST[
+				r1 _ P.Alloc[[APPLY,,APPLY[val, func.listhead]]],
+				r2 _ P.Alloc[[APPLY,,APPLY[val, func.listtail]]]]]];
+		ret.Des.e _ TRUE;
+		END;
+	P.RRS[rr];
+	END
+ELSE IF ZEval[val].Type=LIST AND func.Type=STR THEN
+
+	BEGIN -- subscript  (list may be in lazy form)
+	rr: Register = P.MRS[];
+	i: LONG INTEGER _ P.MakeInteger[func];
+	neg: BOOLEAN _ FALSE;
+	P.R[@val];
+	IF i=0 THEN P.RErr["Zero subscript"];
+	IF i<0 THEN BEGIN i _ -i; neg_ TRUE END;
+	UNTIL i=1
+		DO
+		IF val.Type#LIST THEN P.PBug["Malformed list"];
+		IF val.listhead=NIL THEN P.RErr["Subscript too big"];
+		val _ ZEval[val.listtail];
+		i _ i-1;
+		ENDLOOP;
+	IF val.Type#LIST THEN P.PBug["Malformed list"];
+	IF val.listhead=NIL THEN P.RErr["Subscript too big"];
+	ret _ IF neg THEN ZEval[val.listtail] ELSE ZEval[val.listhead];
+	P.RRS[rr];
+	END
+ELSE P.RErr["Bad application"];
+END;
+
+Binary: PROCEDURE[vi, vj: Node, p: NodeType] RETURNS[ans: Node] =
+-- return p applied to vi and vj
+-- p is one of PLUS, MINUS, CAT
+-- pays special attention to cases where vi or vj are lists
+-- doesn't assume vi and vj are zevaled
+BEGIN
+-- This routine registers its parameters, so callers needn't.
+rr: Register _ P.MRS[];
+r1, r2: Node _ NIL;
+P.R2[@r1, @r2];
+[] _ ZEval[vi]; [] _ ZEval[vj];
+IF vi.Type=STR AND vj.Type=STR THEN
+	BEGIN
+	SELECT p FROM
+		PLUS =>
+			RETURN[P.MakeNUM[P.MakeInteger[vi]+P.MakeInteger[vj]]];
+		MINUS =>
+			RETURN[P.MakeNUM[P.MakeInteger[vi]-P.MakeInteger[vj]]];
+		CAT =>
+			RETURN[P.StringConcat[vi, vj]];
+		ENDCASE => P.PBug["Non Plus, Minus or Cat to Binary"];
+	END
+ELSE IF vi.Type=STR AND vj.Type=LIST THEN
+	IF vj.listhead = NIL THEN
+		ans _ Nail
+	ELSE
+		BEGIN
+		ans _ P.Alloc[[LIST,,LIST[
+				r1 _ P.Alloc[[p,,PLUS[vi, vj.listhead]]],
+				r2 _ P.Alloc[[p,,PLUS[vi, vj.listtail]]]]]];
+			-- PLUS here acts like a loophole for MINUS and CAT
+		END
+ELSE IF vi.Type=LIST AND vj.Type=STR THEN
+	IF vi.listhead = NIL THEN
+		ans _ Nail
+	ELSE
+		BEGIN
+		ans _ P.Alloc[[LIST,,LIST[
+				r1 _ P.Alloc[[p,,PLUS[vi.listhead, vj]]],
+				r2 _ P.Alloc[[p,,PLUS[vi.listtail, vj]]]]]];
+		END
+ELSE IF vi.Type=LIST AND vj.Type=LIST THEN
+	IF vi.listhead=NIL AND vj.listhead=NIL THEN
+		ans _ Nail
+	ELSE
+		BEGIN
+
+		IF vi.listhead=NIL OR vj.listhead=NIL THEN P.RErr["List lengths differ"];
+		ans _ P.Alloc[[LIST,,LIST[
+				r1 _ P.Alloc[[p,,PLUS[vi.listhead, vj.listhead]]],
+				r2 _ P.Alloc[[p,,PLUS[vi.listtail, vj.listtail]]]]]];
+		END
+ELSE P.RErr["Binary operation on improper arguments"];
+ans.Des.e _ TRUE;
+P.RRS[rr];
+END;
+
+CK: PROCEDURE = BEGIN
+IF StreamDefs.ControlDELtyped[] THEN
+	BEGIN
+	StreamDefs.ResetControlDEL;
+	P.Interrupt;
+	END;
+END;
+
+EmptyString: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+	RETURN[n.Type=STR AND n.Des.s=simp AND n.str.length=0];
+	END;
+
+ZEval: PUBLIC PROCEDURE[n: Node] RETURNS[ans: Node] =
+-- evaluate node in global environment
+-- it probably contains a closure
+-- the answer should overwrite the node (ans=n)
+BEGIN
+IF n.Des.e THEN ans_n
+ELSE
+	BEGIN
+	n1: Node; -- don't register n1 because Eval always registers its arg
+	n1 _ P.Alloc[n^];
+	ans _ Eval[n1, NIL];
+	n^ _ ans^;
+	ans _ n;
+	END;
+END;
+
+Eval: PUBLIC PROCEDURE[n,env: Node] RETURNS[ans: Node] =
+-- evaluate node in given environment
+BEGIN
+IF n.Des.e THEN RETURN[n] ELSE
+BEGIN
+rr: Register = P.MRS[];
+r1, r2: Node _ NIL;
+lop: Node _ Nail; -- not NIL, so Poplar debugger can print
+rop: Node _ Nail;
+
+ErrorProcess: PROCEDURE[mess, est: STRING] RETURNS [proceed: BOOLEAN] =
+	BEGIN m: Node _ NIL;
+	DispDefs.WF2["%s: %s, in:*n",mess,est];
+	DispDefs.Print[P.Alloc[[CLOSURE,,CLOSURE[n, NIL]]]];
+	  -- closure is to keep from calling ZEval during print
+	P.R[@m];
+	DO
+		m _ RouteDefs.KeyRoutine[NIL, P.MakeSTR["$"],NIL];
+		IF m.Type=FAIL THEN P.EndDisplay
+		ELSE IF EmptyString[m] THEN RETURN[FALSE]
+		ELSE IF EQ[m,"pr"] THEN RETURN[TRUE]
+		ELSE IF EQ[m,"left"] THEN DispDefs.Print[lop]
+		ELSE IF EQ[m,"right"] THEN DispDefs.Print[rop]
+		ELSE
+			BEGIN
+			m_ P.Dist[m !
+			P.SErr =>
+				BEGIN
+				DispDefs.WF0["Syntax Error!*n"];
+				LOOP
+				END];
+
+			m _ Eval[m, env];
+			DispDefs.Print[m];
+			END;
+		ENDLOOP;
+	END;  -- ErrorProcess
+
+P.R2[@n, @env];
+P.R2[@r1, @r2];
+P.R2[@lop, @rop];
+
+BEGIN ENABLE BEGIN
+			P.RErr => IF ErrorProcess["Run-time error", est] THEN RETRY;
+			P.PBug => IF ErrorProcess["Poplar Bug!!", est] THEN RETRY;
+			P.Interrupt => IF ErrorProcess["***Interrupt***", ""]
+			THEN RESUME
+			END;
+
+DE: PROCEDURE =
+	BEGIN
+	lop _ Eval[n.arg1,env];
+	rop _ Eval[n.arg2,env];
+	END;
+
+Enclose: PROCEDURE[n1: Node] RETURNS [Node] =
+	BEGIN
+	IF env=NIL THEN RETURN[n1]
+	ELSE RETURN[P.Alloc[[CLOSURE,,CLOSURE[n1, env]]]];
+	END;
+
+CK;
+DO
+SELECT n.Type FROM
+CLOSURE =>
+	BEGIN
+	env _ n.env;
+	n _ n.exp;
+	LOOP;
+	END;
+ID =>
+	ans _ ZEval[Look[n.name,env]];
+HOLE, PFUNC, ZARY, FAIL, STR, WILD =>
+	ans _n;
+PATTERN =>
+	ans _ P.Alloc[[CLOSURE,,CLOSURE[n,env]]];
+FCN => -- "x: E"
+	BEGIN
+	IF n.parms.Type=EQUAL THEN
+		-- handle an equality assertion
+		BEGIN
+		ElimEq: PROCEDURE[n:Node]
+				RETURNS[BOOLEAN]=
+			BEGIN
+			IF n.Type=EQUAL THEN n^ _ n.left^;
+			RETURN[TRUE];
+			END;
+		lop _ P.Alloc[[APPLY,,APPLY[n.parms.right, n]]];
+		n.parms^ _ n.parms.left^;
+		[] _ Eval[lop, env];
+		P.Preorder[n, ElimEq];
+		END;
+	ans _ P.Alloc[[CLOSURE,,CLOSURE[n,env]]];
+	END;
+UNARY => -- e.g., "write x"
+	ans _ P.Alloc[[UNARY,,UNARY[n.unary,Eval[n.uexp,env]]]];
+	   -- to be really lazy, take eval of unary parameter out
+PLUS,MINUS=> -- "m+n", "m-n"
+	BEGIN
+	DE;
+
+	ans _ Binary[r1 _ Enclose[lop], r2 _ Enclose[rop], n.Type];
+	END;
+SEQUENCE => -- "m - - n"
+	BEGIN
+		DE;
+		BEGIN
+		from: LONG INTEGER = P.MakeInteger[lop];
+		to: LONG INTEGER _ P.MakeInteger[rop];
+		inc: LONG INTEGER = IF from<to THEN 1 ELSE -1;
+		IF from=to THEN
+			ans _ P.Alloc[[LIST,,LIST[
+					lop,
+					Nail]]]
+		ELSE
+			BEGIN
+			ans _ P.Alloc[[LIST,,LIST[
+					lop,
+					P.Alloc[[SEQUENCE,,SEQUENCE[
+							P.MakeNUM[from+inc],
+							rop]]]]]];
+			END;
+		END;
+	END;
+APPLY => -- "x/f"
+	BEGIN
+	lop _ Enclose[n.arg1];
+	rop _ Eval[n.arg2, env];
+	IF rop.Type = CLOSURE AND rop.exp.Type=FCN THEN
+		-- handle tail recursion as a special case
+		BEGIN
+		env _ ExtendEnv[rop.env, rop.exp.parms, lop];
+		n _ rop.exp.fcn;
+		LOOP;
+		END
+	ELSE ans _ Apply[lop,rop];
+	END;
+MAPPLY => -- "x//f"
+	BEGIN
+	DE;
+	IF lop.Type#LIST THEN P.RErr["Non-list before //"];
+	IF lop.listhead = NIL THEN
+		ans _ Nail
+	ELSE
+		ans _ P.Alloc[[LIST,,LIST[
+				r1 _ Enclose[P.Alloc[[APPLY,,APPLY[lop.listhead,rop]]]],
+				r2 _ Enclose[P.Alloc[[MAPPLY,,MAPPLY[lop.listtail,rop]]]]]]];
+	END;
+GOBBLE => -- "x///f"
+	BEGIN
+	DE;
+	IF lop.Type#LIST THEN P.RErr["Non-list before ///"]
+	ELSE IF lop.listhead=NIL THEN P.RErr["[] before ///"]
+	ELSE
+		BEGIN
+		List2: PROCEDURE [a,b: Node] RETURNS [Node] =
+			-- return a list with a and b as elements
+			BEGIN
+			RETURN[P.Alloc[[LIST,,LIST[a, P.Alloc[[LIST,,LIST[b, Nail]]]]]]];
+			END;
+		ans _ NIL; P.R[@ans];
+		ans _ ZEval[lop.listhead];
+		lop _ ZEval[lop.listtail];
+		UNTIL lop.listhead=NIL DO
+			IF lop.Type#LIST THEN P.PBug["Malformed List"];
+			ans _ Apply[List2[ans, ZEval[lop.listhead]], rop];
+			lop _ ZEval[lop.listtail];
+			ENDLOOP;
+		END;
+
+	END;
+ITER => -- "x%f"
+	BEGIN
+	ans _ NIL; P.R[@ans];
+	lop _ Enclose[n.arg1];
+	rop _ Eval[n.arg2, env];
+		DO
+		ans _ lop;
+		lop _ Apply[lop, rop];
+		IF lop.Type=FAIL THEN EXIT;
+		ENDLOOP;
+	ans _ ZEval[ans]; -- in case rop failed immediately
+	END;
+ASS => -- "x_E"
+	BEGIN
+	e: Node _ env;
+	-- Parser has checked that s is an ID
+	ans _ Eval[n.rhs, env];
+	DO
+		IF e=NIL THEN
+			BEGIN n.lhs.name.val _ ans; EXIT END; -- assume global
+		IF e.val.unary=n.lhs.name THEN
+			BEGIN e.val.uexp _ ans; EXIT END;
+		e _ e.next;
+		ENDLOOP;
+	END;
+TILDE => -- "~E"
+	BEGIN
+	ans _ Eval[n.not,env];
+	ans _ IF ans Type=FAIL THEN MTSt ELSE Fail;
+	END;
+PROG => -- "E1; E2"
+	BEGIN
+	[] _ Eval[n.arg1,env];
+	n _ n.arg2;
+	LOOP;
+	END;
+MATCH => -- "E1 > E2"
+	BEGIN
+	ans _ Eval[n.div,env];
+	IF ans.Type#FAIL THEN BEGIN n _ n.patt; LOOP END;
+	END;
+PALT => -- "E1 | E2"
+	BEGIN
+	ans _ Eval[n.alt1,env];
+	IF ans.Type=FAIL THEN BEGIN n _ n.alt2; LOOP END;
+	END;
+CAT => -- "E1 E2"
+	BEGIN
+	DE;
+	ans _  IF EmptyString[lop] THEN rop
+		ELSE IF EmptyString[rop] THEN lop
+		ELSE Binary[r1 _ Enclose[lop], r2 _ Enclose[rop], CAT];
+	END;
+LIST => -- "[x, ...]"  the heart of lazy eval!
+	IF n.listhead=NIL THEN ans _ n  -- nail
+	ELSE  -- close elements and return, without evaluating
+		ans _ P.Alloc[[LIST,,LIST[
+				r1 _ Enclose[n.listhead],
+				r2 _ Enclose[n.listtail]]]];
+CATL => -- "x,,y"
+	BEGIN
+	lop _ Eval[n.left, env];
+	IF lop.Type#LIST THEN P.RErr["The operation ,,  is applied to a non-list"];
+	IF lop.listhead=NIL THEN
+		BEGIN
+		ans _ Eval[n.right, env];
+		IF ans.Type#LIST THEN P.RErr["The operation ,, is applied to a non-list"];
+
+		END
+	ELSE
+		BEGIN
+		ans _ P.Alloc[[LIST,,LIST[
+				r1 _ Enclose[lop.listhead],
+				r2 _ Enclose[P.Alloc[[CATL,,CATL[
+						lop.listtail,
+						n.right]]]]]]];
+		END;
+	END;
+EQUAL => -- "E1=E2"  equality comment
+	BEGIN -- this will occur only in checking mode
+	DE;
+	IF ~Equal[lop,rop] THEN P.RErr["Equality Check"];
+	n^ _ n.left^; -- avoid multiple checks
+	ans _ lop;
+	END;
+ENDCASE => P.PBug["Unknown type"];
+ans.Des.e _ TRUE;
+P.RRS[rr];
+RETURN;
+ENDLOOP;
+END;
+END;
+END;  -- Eval
+
+Map: PUBLIC PROCEDURE [l: Node, p: PROCEDURE[Node]] =
+BEGIN
+-- Map registers l, so caller needn't.
+rr: Register _ P.MRS[];
+P.R[@l];
+FOR l _ l, ZEval[l.listtail] UNTIL l.listhead=NIL DO
+	IF l.Type#LIST THEN P.PBug["Malformed List"];
+	p[ZEval[l.listhead]];
+	ENDLOOP;
+P.RRS[rr];
+END;
+
+EQ: PROCEDURE[n: Node, s: STRING] RETURNS[BOOLEAN] = BEGIN i: CARDINAL;
+IF P.Length[n]#s.length THEN RETURN[FALSE];
+FOR i IN [0..s.length) DO
+	IF s[i]#P.Sub[n,i] THEN RETURN[FALSE];
+	ENDLOOP;
+RETURN[TRUE];
+END;
+
+Equal: PROCEDURE[lx,rx: Node] RETURNS [res: BOOLEAN] =
+	BEGIN
+	DO
+		IF lx.Type#rx.Type THEN res _ FALSE
+		ELSE IF lx.Type=LIST THEN
+			BEGIN
+			IF lx.listhead=NIL THEN res _ rx.listhead=NIL
+			ELSE IF rx.listhead=NIL THEN res _ FALSE
+			ELSE IF ~Equal[ZEval[lx.listhead], ZEval[rx.listhead]] THEN
+				res _ FALSE
+			ELSE BEGIN
+				lx _ ZEval[lx.listtail];
+				rx _ ZEval[rx.listtail];
+				LOOP;
+				END
+			END
+		ELSE IF lx.Type=STR THEN
+			BEGIN
+			rr: Register _ P.MRS[];
+			a,b: PLDefs.StreamRecord;
+			a.node _ b.node _ NIL;
+			P.R2[@a.node,@b.node];
+
+			a _ P.NewStream[lx];
+			b _ P.NewStream[rx];
+			DO
+				IF a.node=NIL THEN res _ b.node=NIL
+				ELSE IF b.node=NIL THEN res _ FALSE
+				ELSE IF P.Item[@a] ~= P.Item[@b] THEN
+					res _ FALSE
+				ELSE LOOP;
+				EXIT;
+				ENDLOOP;
+			P.RRS[rr];
+			END
+		ELSE P.RErr["Illegal equality check"];
+		EXIT;
+		ENDLOOP;
+	END;
+
+ExtendEnv: PROCEDURE[e,bv,val: Node] RETURNS [nev: Node] =
+	-- val is not evaluated; e,bv fully evaluated
+	BEGIN
+	rr : Register = P.MRS[];
+	nev _ e;
+	P.R[@nev];
+	IF bv.Type=ID THEN
+		nev _ P.Alloc[[ENV,,ENV[
+				P.Alloc[[UNARY,,UNARY[bv.name, val]]],
+				nev]]]
+	ELSE
+		DO
+			IF bv.Type#LIST THEN P.RErr["Malformed function"];
+			IF ZEval[val].Type#LIST THEN P.RErr["Non-list before /"];
+			IF bv.listhead=NIL THEN
+				BEGIN
+				IF val.listhead=NIL THEN EXIT;
+				P.RErr["Too many parameters for function"];
+				END;
+			IF val.listhead=NIL THEN P.RErr["Too few parameters for function"];
+			IF bv.listhead.Type#ID THEN P.RErr["Malformed function"];
+			nev _ P.Alloc[[ENV,,ENV[
+					P.Alloc[[UNARY,,UNARY[
+							bv.listhead.name,
+							val.listhead -- evaluated at access time -- ]]],
+					nev]]];
+			val _ ZEval[val.listtail];
+			bv _ bv.listtail;
+			ENDLOOP;
+	P.RRS[rr];
+	END;
+
+LengthList: PUBLIC PROCEDURE[n: Node] RETURNS[i:CARDINAL] = BEGIN
+IF n.Type ~= LIST THEN P.PBug["LengthList expects a list"];
+i _  0;
+WHILE n.listhead ~= NIL DO
+	i _ i + 1;
+	n _ ZEval[n.listtail];
+	ENDLOOP;
+END;
+
+Look: PROCEDURE[n: Symbol, e: Node] RETURNS[Node] = BEGIN
+FOR e _ e, e.next UNTIL e=NIL DO
+	IF e.val.unary=n THEN RETURN[e.val.uexp]
+	ENDLOOP;
+IF ~(n.type=string AND n.val.Type#UNDEFINED) THEN P.RErr["Undefined variable"];
+RETURN[n.val];
+END;
+
+Match: PROCEDURE[subject, pattern, env: Node] RETURNS [struc: Node] = BEGIN
+
+rr: Register = P.MRS[];
+s: PLDefs.StreamRecord;
+HolePassed: SIGNAL [holeString: Node] = CODE;
+M2: PROCEDURE[p: Node, discarding: BOOLEAN,env: Node] RETURNS [ans: Node] =
+	-- The state of s is an implict input and output of M2
+	BEGIN
+	rr: Register _ P.MRS[];
+	CK;
+	ans _  NIL; P.R3[@p, @env, @ans];
+		DO
+		IF p.Type=PATTERN THEN p _ p.pattern
+		ELSE IF p.Type=ID THEN p _ ZEval[Look[p.name, env]]
+		ELSE IF p.Type=CLOSURE THEN
+			BEGIN env _ p.env; p _ p.exp END
+		ELSE EXIT;
+		ENDLOOP;
+	SELECT p.Type FROM
+		PFUNC => BEGIN
+			sym: Symbol = p.pfunc1;
+			ans _ sym.patproc[sym, @s, NIL];
+			ans.Des.e _ TRUE;
+			END;
+		PFUNC1 => BEGIN
+			sym: Symbol = p.pfunc1;
+			ans _ Eval[p.pexp, env];
+			ans _ sym.patproc[sym, @s, ans];
+			ans.Des.e _ TRUE;
+			END;
+		MATCH, APPLY, MAPPLY, GOBBLE, ITER => BEGIN
+				ans _ M2[p.div, discarding, env];
+				IF ans.Type#FAIL AND ~discarding THEN
+					BEGIN
+					ans _ P.Alloc[[p.Type,, MATCH[ans,p.patt]]];
+					IF ans.div.Des.e THEN ans _ Eval[ans,env];
+					END;
+				END;
+		TILDE => BEGIN
+				s1: PLDefs.StreamRecord _ s;
+				P.R[@s1.node];
+				ans _ M2[p.not, TRUE, env];
+				s _ s1;
+				ans _ IF ans.Type=FAIL THEN MTSt ELSE Fail;
+				END;
+		DELETE => BEGIN
+				ans _ M2[p.delete, TRUE, env];
+				IF ans.Type#FAIL THEN ans _ MTSt;
+				END;
+		STR => BEGIN
+				s1: PLDefs.StreamRecord _ s;
+				l1, i: LONG INTEGER _ 0;
+				l1 _ P.Length[p];
+				P.R[@s1.node];
+				UNTIL i=l1
+					DO
+					IF s.node=NIL OR P.Item[@s]#P.Sub[p, i] THEN
+						BEGIN ans _ Fail; EXIT END;
+					i _ i+1;
+					REPEAT
+					FINISHED =>
+						IF discarding THEN ans _ MTSt
+						ELSE BEGIN
+							ans _ P.SubStringStream[@s1,0,i]; ans.Des.e _ TRUE;
+							END;
+					ENDLOOP;
+				END;
+		WILD => BEGIN
+				IF s.node=NIL THEN ans _ Fail
+				ELSE BEGIN
+
+					IF discarding THEN ans _ MTSt
+					ELSE BEGIN
+						ans _ P.SubStringStream[@s,0,1];
+						ans.Des.e _ TRUE;
+						END;
+					[] _ P.Item[@s];
+					END;
+				END;
+		HOLE => BEGIN
+				ans _ P.Alloc[MTSt^]; -- empty string, to be overwritten
+				ans.Des.e _ FALSE;
+				SIGNAL HolePassed[ans];
+				END;
+		CAT, PLUS, MINUS, LIST, CATL => BEGIN
+				IF p.Type=LIST AND p.listhead=NIL THEN
+					ans _ p
+				ELSE IF p.Type=LIST
+					AND p.listtail.listhead=NIL THEN
+					BEGIN -- not really binary
+					ans _ M2[p.left, discarding, env];
+					IF ans.Type#FAIL AND ~discarding THEN
+						BEGIN
+						ans _ P.Alloc[[LIST,,LIST[ans,Nail]]];
+						ans.Des.e _ ans.left.Des.e;
+						END;
+					END
+				ELSE BEGIN
+				holeNode, struc2: Node _ NIL;
+				P.R2[@holeNode, @struc2];
+				ans _ M2[p.left, discarding, env!
+						HolePassed =>
+								BEGIN
+								holeNode _ holeString;
+								RESUME
+								END];
+				IF ans.Type # FAIL THEN
+					BEGIN
+					IF holeNode=NIL THEN struc2 _ M2[p.right, discarding, env]
+					ELSE BEGIN -- unanchored match allowed
+						i: CARDINAL _ 0;
+						s1, s2: PLDefs.StreamRecord _ s;
+						P.R[@s1.node];
+							DO
+							struc2 _ M2[p.right, discarding, env];
+							IF struc2.Type#FAIL THEN
+								BEGIN
+								IF discarding THEN EXIT;
+								holeNode^ _ P.SubStringStream[@s1,0,i]^;
+								ans_Eval[ans,env];
+								EXIT;
+								END;
+							IF s2.node=NIL THEN EXIT;
+							[] _ P.Item[@s2];
+							s _ s2;
+							i _ i+1;
+							ENDLOOP;
+						END;
+					IF struc2.Type=FAIL THEN ans _ Fail
+					ELSE IF discarding THEN ans _ MTSt
+					ELSE BEGIN
+						ans _ P.Alloc[[p.Type,,CAT[ans,struc2]]];
+						IF ans.left.Des.e
+						AND ans.right.Des.e THEN
+							ans_Eval[ans,env];
+						END;
+					END;
+				END;
+				END;
+
+		SEQOF => BEGIN
+				pans: POINTER TO Node _ @ans;
+				tans: Node;
+				s1: PLDefs.StreamRecord;
+				P.R2[@tans, @s1.node];
+				ans _ Fail;
+					DO
+					s1 _ s;
+					tans _ M2[p.seqof, discarding, env !
+						HolePassed => BEGIN holeString.Des.e _ TRUE; RESUME END]; -- The
+						user probably didn't mean to put "..." at the end of a seq, but what can we
+						do?
+					IF tans.Type=FAIL THEN BEGIN s _ s1; EXIT END;
+					IF discarding THEN ans _ MTSt
+					ELSE IF pans^.Type=FAIL THEN pans^ _ tans
+					ELSE pans^ _ Binary[pans^, tans, CAT];
+					pans.Des.e _ TRUE;
+					IF pans.Type=STR AND pans.Des.s=cat THEN pans _ @pans.str.n2;
+					-- This last statement should encourage right linear trees.
+					ENDLOOP;
+				END;
+
+		SEQOFC => BEGIN
+				pans: POINTER TO Node _ @ans;
+				tans: Node;
+				s1: PLDefs.StreamRecord;
+				P.R2[@tans, @s1.node];
+				ans _ Fail;
+					DO
+					s1 _ s;
+					tans _ M2[p.seqof, discarding, env !
+						HolePassed => BEGIN holeString.Des.e _ TRUE; RESUME END];
+					IF tans.Type=FAIL THEN BEGIN s _ s1; EXIT END;
+					IF discarding THEN ans _ MTSt
+					ELSE BEGIN
+						pans^ _ P.Alloc[[LIST,,LIST[tans, Nail]]];
+						pans.Des.e _ TRUE;
+						pans _ @pans.listtail;
+						END;
+					ENDLOOP;
+				END;
+
+		OPT => BEGIN --  (optional part) has single pattern as part
+				s1: PLDefs.StreamRecord _ s;
+				P.R[@s1.node];
+				ans _ M2[p.opt, discarding, env];
+				IF ans.Type=FAIL THEN BEGIN ans _ MTSt; s _ s1 END;
+				END;
+
+		PALT => BEGIN
+				s1: PLDefs.StreamRecord _ s;
+				P.R[@s1.node];
+				ans _ M2[p.alt1, discarding, env];
+				IF ans.Type=FAIL THEN BEGIN s _ s1; ans _ M2[p.alt2, discarding, env] END;
+				END;
+		FAIL => ans _ Fail;
+		ENDCASE => P.RErr["Unknown pattern type"];
+	P.RRS[rr];
+	END;
+holeNode: Node _ NIL;
+struc _ NIL;
+s _ P.NewStream[subject];
+P.R3[@struc, @holeNode, @s.node];
+struc _ M2[pattern, FALSE, env ! HolePassed => BEGIN holeNode _ holeString; RESUME END];
+IF holeNode#NIL THEN
+	BEGIN
+	holeNode^ _ P.ConvertStream[@s]^;
+	struc _ Eval[struc,env];
+
+	END
+ELSE IF s.node#NIL THEN struc _ Fail;
+struc.Des.e _ TRUE;
+P.RRS[rr];
+END;  -- Match
+
+[Fail,MTSt,Nail] _ P.GetSpecialNodes[];
+END.
+

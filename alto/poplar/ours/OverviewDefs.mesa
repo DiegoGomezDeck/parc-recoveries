@@ -1,0 +1,35 @@
+-- OverviewDefs.mesa: the error codes that Poplar's AFiles names.
+-- Values as in Laurel 6 where they survive.
+ovD: DEFINITIONS = BEGIN
+
+ErrorCode: TYPE = CARDINAL;
+
+ok: ErrorCode = 0;
+storageNotAvailable: ErrorCode = 1;
+notAStamp: ErrorCode = 2;
+badFieldName: ErrorCode = 3;
+badFieldBody: ErrorCode = 4;
+badMailFile: ErrorCode = 5;
+tOCNotFound: ErrorCode = 6;
+notATOCFile: ErrorCode = 7;
+tOCOverflow: ErrorCode = 8;
+cantAccessMailbox: ErrorCode = 9;
+ftpError: ErrorCode = 10;
+notAMailFile: ErrorCode = 11;
+badDMSUser: ErrorCode = 12;
+messageSyntaxError: ErrorCode = 13;
+invalidRecipient: ErrorCode = 14;
+mailboxBusy: ErrorCode = 15;
+cantConnect: ErrorCode = 16;
+noMessagesMoved: ErrorCode = 17;
+diskError: ErrorCode = 18;
+diskCorrupted: ErrorCode = 19;
+diskFull: ErrorCode = 20;
+fileInUse: ErrorCode = 21;
+illegalFilename: ErrorCode = 22;
+fileNotFound: ErrorCode = 23;
+cMTooBig: ErrorCode = 24;
+fileTooBig: ErrorCode = 25;
+cancelCode: ErrorCode = 26;
+
+END.

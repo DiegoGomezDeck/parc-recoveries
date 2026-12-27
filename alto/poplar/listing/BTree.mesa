@@ -1,0 +1,361 @@
+--BTree.mesa  Last edit:  February 19, 1979  10:05 AM
+
+DIRECTORY
+InlineDefs: FROM "InlineDefs",
+StorageDefs: FROM "StorageDefs",
+FilePageUseDefs: FROM "FilePageUseDefs",
+BTreeDefs: FROM "BTreeDefs",
+BTree2Defs: FROM "BTree2Defs";
+BTree:PROGRAM
+  IMPORTS bV:BTree2Defs,bB:BTree2Defs,FilePageUseDefs,StorageDefs
+  EXPORTS BTreeDefs=PUBLIC BEGIN
+OPEN StorageDefs,FilePageUseDefs,BTree2Defs,BTreeDefs;
+EntryTooSmall:SIGNAL=CODE;
+cacheLimit:CARDINAL=4;
+CallTree:TYPE=PROCEDURE[p:Page,i:Index] RETURNS[BOOLEAN];
+NN:TYPE=CARDINAL;
+Page:TYPE=POINTER TO BTreePageRecord;
+BTreePageRecord:TYPE=RECORD
+    [b:Tree,pa:NN,ca:VArray,c:Desc,level:NN,
+    cache:Page,age:NN,dirty,deleted,rekey:BOOLEAN];
+Tree:TYPE=POINTER TO BTreeRecord;
+BTreeRecord:TYPE=RECORD[version,logPageSizeInBytes,maxIS,time,
+    rootPA,freePA,lastPA,pageS,depth,entries:NN,
+    file:FileHandle,self:BTreePageRecord,
+    IsFirstBigger,AreTheyEqual:TestKeys,
+    dirtyCache,dirtyTree:BOOLEAN];
+nullPA:NN=177777B;--from coredefs?
+Bits:ARRAY[0..16) OF CARDINAL=[1,2,4,10B,20B,40B,100B,200B,400B,
+  1000B,2000B,4000B,10000B,20000B,40000B,100000B];
+
+debug: BOOLEAN _ TRUE;
+
+CreateBTree:PROCEDURE[file:FileHandle,new:BOOLEAN]
+   RETURNS[BTreeHandle]=
+  BEGIN temp:Tree; l:NN=8;
+  b:Tree_Allocate[SIZE[BTreeRecord]];
+  b^_[1,l,20,0,nullPA,0,1,Bits[l],177777B,0,,
+      BTreePageRecord[b,1,,,1,NIL,0,TRUE,FALSE,FALSE],
+      MyIsFirstBigger,MyAreTheyEqual,FALSE,FALSE];
+  IF new THEN BEGIN b.file_file; BuildARoot[b,NIL]; END
+    ELSE BEGIN temp_Allocate[b.pageS]; ReadPage[file,1-1,temp];
+        b^_temp^; Free[temp]; b.file_file; b.dirtyTree_FALSE;
+        b.IsFirstBigger_MyIsFirstBigger; b.AreTheyEqual_MyAreTheyEqual; END;
+  RETURN[LOOPHOLE[b]];
+  END;
+
+InitializeBTree:PROCEDURE
+  [bh:BTreeHandle,isFirstBigger,areTheyEqual:TestKeys,
+  dirtyCache:BOOLEAN]= BEGIN
+  b:Tree=LOOPHOLE[bh];
+  IF (b.IsFirstBigger_isFirstBigger)=NullProc
+    THEN b.IsFirstBigger_MyIsFirstBigger;
+  IF (b.AreTheyEqual_areTheyEqual)=NullProc
+    THEN b.AreTheyEqual_MyAreTheyEqual;
+  b.dirtyCache_dirtyCache;
+  END;
+
+ReleaseBTree:PROCEDURE[bh:BTreeHandle]= BEGIN
+  b:Tree=LOOPHOLE[bh];
+  FlushCache[bh];
+  Close[b.file]; Free[b];
+  END;
+
+FlushCache:PROCEDURE[bh:BTreeHandle]= BEGIN
+  b:Tree=LOOPHOLE[bh]; p:Page;
+  UNTIL (p_b.self.cache)=NIL
+    DO b.self.cache_p.cache; WriteOutPage[p,TRUE]; ENDLOOP;
+  IF b.dirtyTree THEN BEGIN b.dirtyTree _ FALSE; WritePage[b.file,0,b]; END;
+  END;
+
+AskDepth:PROCEDURE[bh:BTreeHandle] RETURNS[CARDINAL]=
+  BEGIN b:Tree=LOOPHOLE[bh]; RETURN[b.entries];  END;
+
+Insert:PROCEDURE[bh:BTreeHandle,key:Desc,value:Desc]= BEGIN
+  b:Tree=LOOPHOLE[bh];
+  eR:EntryR_[key,value];
+  InsertC:CallTree=
+     BEGIN InsertP[p,i,@eR]; b.entries_b.entries+1; b.dirtyTree_TRUE; RETURN[FALSE]; END;
+  IF LENGTH[key]=0 THEN ERROR;
+  StartEnumerate[bh,key,InsertC];
+  END;
+
+Lookup:PROCEDURE[bh:BTreeHandle,key,value:Desc]
+       RETURNS[lengthValue:CARDINAL]=BEGIN
+  LookupC:CallTree=BEGIN
+    b:Tree=LOOPHOLE[bh];
+    eR:EntryR_LookupP[p,i];
+    lengthValue_LENGTH[eR.v];
+    IF b.AreTheyEqual[key,eR.k]
+      THEN Copy[from:eR.v,to:value]
+      ELSE lengthValue_177777B;
+    RETURN[FALSE];
+    END;
+  StartEnumerate[bh,key,LookupC];
+  END;
+
+Next:PROCEDURE[bh:BTreeHandle,e:Entry]=BEGIN
+  seen:CARDINAL_0;
+  LookupC:CallTree=BEGIN
+    b:Tree=LOOPHOLE[bh];
+    eR:EntryR;
+    IF (seen_seen+1)=1 THEN RETURN[TRUE];
+    eR_LookupP[p,i];
+    IF LENGTH[eR.v]>LENGTH[e.v] OR LENGTH[eR.k]>LENGTH[e.k]
+      THEN SIGNAL EntryTooSmall;
+    Copy[from:eR.v,to:e.v];
+    Copy[from:eR.k,to:e.k];
+    e.k_DESCRIPTOR[BASE[e.k],LENGTH[eR.k]];
+    e.v_DESCRIPTOR[BASE[e.v],LENGTH[eR.v]];
+    RETURN[FALSE];
+    END;
+  StartEnumerate[bh,e.k,LookupC];
+  END;
+
+Delete:PROCEDURE[bh:BTreeHandle,key:Desc]= BEGIN
+  DeleteC:CallTree=BEGIN
+  b:Tree=LOOPHOLE[bh];
+    IF b.AreTheyEqual[key,LookupP[p,i].k] THEN
+     BEGIN
+      DeleteP[p,i];
+      IF i=0 THEN p.rekey_TRUE;
+      b.entries_b.entries-1;
+      b.dirtyTree_TRUE;
+      END;
+    RETURN[FALSE];
+    END;
+  IF LENGTH[key]#0 THEN StartEnumerate[bh,key,DeleteC];
+  END;
+
+Enumerate:PROCEDURE[bh:BTreeHandle,key:Desc,c:Call]=BEGIN
+  b:Tree=LOOPHOLE[bh];
+  seen:CARDINAL_0;
+  EnumC:CallTree=BEGIN
+    eR:EntryR_LookupP[p,i];
+    seen_seen+1;
+    RETURN[IF seen=1 AND ~b.AreTheyEqual[key,eR.k]
+           THEN TRUE ELSE c[eR.k,eR.v]];
+    END;
+  StartEnumerate[bh,key,EnumC];
+  END;
+
+StartEnumerate:PROCEDURE[bh:BTreeHandle,key:Desc,c:CallTree]=BEGIN
+  b:Tree=LOOPHOLE[bh];
+  this:Page_SwapInPage[b,b.rootPA,b.depth];
+
+  brother:Page_NIL;
+  Silli:PROCEDURE RETURNS[VArray]=BEGIN
+    RETURN[(brother_SwapInPage[b,nullPA,this.level]).ca]; END;
+  []_EnumerateFromTree[this,key,c
+      !bV.GetAnother=>RESUME[Silli[]];
+       bB.GetAnother=>RESUME[Silli[]];
+       bV.Merger=>RESUME[NIL,TRUE];
+       bB.Merger=>RESUME[NIL,TRUE]
+      ];
+  IF brother#NIL THEN
+     BEGIN brother.dirty_TRUE; BuildARoot[b,brother]; END;
+  IF ItemsP[this]=1  AND b.depth#0 THEN BEGIN
+    b.rootPA_LookupPA[this,0]; this.deleted_TRUE; b.depth_b.depth-1; b.dirtyTree_TRUE;
+    END;
+  SwapOutPage[this];
+  END;
+
+EnumerateFromTree:PROCEDURE[this:Page,key:Desc,c:CallTree]
+  RETURNS[go:BOOLEAN]= BEGIN
+  index:Index; son,brother,right:Page; onRight:BOOLEAN;
+  end:CARDINAL_ItemsP[this];  low:NN=this.level-1; b:Tree=this.b;
+  delta:NN;
+  Silly:PROCEDURE RETURNS[VArray]=BEGIN
+      delta_IF onRight_(end>index+1) THEN 1 ELSE -1;
+      IF index=0 AND NOT onRight THEN RETURN[NIL];
+      brother_SwapInPage[b,LookupPA[this,index+delta],low];
+      (right_IF onRight THEN brother ELSE son).rekey_TRUE;
+      RETURN[brother.ca];
+      END;
+  FOR index_FindIndexOnPage[this,key],index+1
+  UNTIL index>=end DO
+  IF this.level=0 THEN go_c[this,index]
+  ELSE BEGIN
+    brother_NIL;
+    onRight_FALSE;
+    delta_0;
+    son_SwapInPage[b,LookupPA[this,index],low];
+    go_EnumerateFromTree[son,key,c
+      !bB.GetAnother=>
+           RESUME[(brother_SwapInPage[b,nullPA,low]).ca];
+       bV.GetAnother=>
+           RESUME[(brother_SwapInPage[b,nullPA,low]).ca];
+       bB.Merger=>RESUME[Silly[],onRight];
+       bV.Merger=>RESUME[Silly[],onRight];
+       bB.DeletePage=>BEGIN right.deleted_TRUE; RESUME; END;
+       bV.DeletePage=>BEGIN right.deleted_TRUE; RESUME; END
+      ];
+    IF brother#NIL THEN BEGIN
+       brother.dirty_TRUE;
+       ChangeKeys[this,index+delta,brother,onRight];
+       IF delta=1 THEN ChangeKeys[this,index,son,TRUE];
+       END
+    ELSE IF son.rekey = TRUE THEN
+           ChangeKeys[this,index,son,TRUE];
+    SwapOutPage[brother];
+    SwapOutPage[son];
+    END;
+  IF NOT go THEN EXIT;
+  ENDLOOP;
+  END;
+
+ChangeKeys:PROCEDURE[this:Page,i:Index,son:Page,replace:BOOLEAN]=
+  BEGIN eR:EntryR;
+  this.dirty _ TRUE;
+  IF son.deleted THEN DeleteP[this,i] ELSE
+    IF son.rekey THEN BEGIN
+      son.rekey_FALSE;
+      eR_LookupP[son,0];
+      eR.v_DESCRIPTOR[@son.pa,1];
+      IF replace THEN bB.Replace[this.ca,i,@eR] ELSE InsertP[this,i,@eR];
+      END;
+  END;
+
+FindIndexOnPage:PROCEDURE[p:Page,key:Desc] RETURNS[m:Index]=BEGIN
+  Bigger:TestKeys_p.b.IsFirstBigger;
+  h:Index; n:Index_ItemsP[p]; t:BOOLEAN; h_m_128;
+  DO t_IF m>=n THEN FALSE ELSE Bigger[key,LookupP[p,m].k];
+     IF (h_h/2)=0 THEN EXIT ELSE m_IF t THEN m+h ELSE m-h;
+     ENDLOOP;
+  IF NOT t THEN m_m-1;
+  END;
+
+MyIsFirstBigger:PROCEDURE[a,b:Desc] RETURNS[BOOLEAN]= BEGIN
+  i:CARDINAL; t:CARDINAL=MIN[LENGTH[b],LENGTH[a]]; g:INTEGER_0;
+  FOR i IN [0..t) UNTIL (g_a[i]-b[i])#0 DO ENDLOOP;
+  RETURN[g>0 OR (g=0 AND LENGTH[a]>=LENGTH[b])];
+  END;
+
+MyAreTheyEqual,NullProc:PROCEDURE[a,b:Desc] RETURNS[BOOLEAN]= BEGIN
+  i:CARDINAL; t:CARDINAL=LENGTH[a];
+  IF LENGTH[b]#t THEN RETURN[FALSE];
+  FOR i IN [0..t) DO IF a[i]#b[i] THEN RETURN[FALSE]; ENDLOOP;
+  RETURN[TRUE];
+  END;
+
+Copy:PROCEDURE[from:Desc,to:Desc]=BEGIN i,l:CARDINAL;
+  l_MIN[LENGTH[from],LENGTH[to]];
+  FOR i IN [0..l) DO to[i]_from[i]; ENDLOOP;
+  END;
+
+SwapInPage:PROCEDURE[b:Tree,p:NN,l:CARDINAL]
+  RETURNS[bp:Page]= BEGIN
+  place:POINTER; back:Page; new:BOOLEAN_p=nullPA;
+    reuse:BOOLEAN_new AND (b.freePA#0);
+  IF new THEN BEGIN
+      p_IF reuse THEN b.freePA ELSE b.lastPA_b.lastPA+1;
+      b.dirtyTree_TRUE;
+      END;
+  FOR back_@b.self, bp UNTIL (bp_back.cache)=NIL DO
+    IF bp.pa=p AND bp.b=b THEN BEGIN back.cache_bp.cache; EXIT; END;
+--something new in line above--
+    REPEAT FINISHED=>BEGIN
+      place_Allocate[b.pageS];
+      IF NOT new OR reuse THEN ReadPage[b.file,p-1,place];
+      bp_Allocate[SIZE[BTreePageRecord]];
+      bp.pa_p;  bp.b_b;  bp.ca_@bp.c; bp.dirty_FALSE;
+      bp.c_DESCRIPTOR[place,b.pageS];
+      END;
+    ENDLOOP;
+  bp.level_l;  bp.age_b.time_b.time+1;
+  bp.rekey_new;  bp.deleted_FALSE;
+  IF reuse THEN b.freePA_bp.ca[0];
+  IF new THEN BEGIN
+    bp.dirty_FALSE;
+    (IF l#0 THEN bB.Initialize ELSE bV.Initialize)[bp.ca];
+    END;
+  IF debug THEN Check[bp];
+  END;
+
+SwapOutPage:PROCEDURE[p:Page]=BEGIN
+  b:Tree=p.b; bp:Page; back:Page_@b.self; t:NN; a:NN=p.pa;
+  IF p=NIL THEN RETURN;
+  IF debug THEN Check[p];
+  IF p.deleted
+      THEN BEGIN p.ca[0]_b.freePA; b.freePA_a; b.dirtyTree_p.dirty_TRUE; END;
+  IF (p.dirty AND ~b.dirtyCache) THEN WriteOutPage[p,FALSE];
+  FOR t IN [0..cacheLimit) DO
+      IF back.cache=NIL THEN BEGIN back.cache_p; p.cache_NIL; RETURN; END;
+      back_back.cache;
+      ENDLOOP;
+  IF cacheLimit#0 THEN
+      FOR back_@b.self, bp UNTIL (bp_back.cache)=NIL DO
+      t_b.time-bp.age; t_p.level+t/8;
+      IF bp.level<=t THEN
+
+        BEGIN back.cache_p; p.cache_bp.cache; p_bp; EXIT; END;
+      ENDLOOP;
+  WriteOutPage[p,TRUE];
+  END;
+
+WriteOutPage:PROCEDURE[p:Page,free:BOOLEAN]=
+  BEGIN
+  IF p.dirty THEN BEGIN
+    WritePage[p.b.file,p.pa-1,BASE[p.c]];
+    p.dirty_FALSE;
+    END;
+  IF free THEN BEGIN Free[BASE[p.c]]; Free[p]; END;
+  END;
+
+BuildARoot:PROCEDURE[b:Tree,brother:Page]= BEGIN eR:EntryR;
+  root:Page_SwapInPage[b,nullPA,b.depth_b.depth+1];
+  IF brother#NIL THEN BEGIN
+      eR_LookupP[brother,0];
+      eR.v_DESCRIPTOR[@brother.pa,1];
+      InsertP[root,177777B,@eR];
+      SwapOutPage[brother];
+      END;
+  eR_[DESCRIPTOR[NIL,0],DESCRIPTOR[@b.rootPA,1]];
+  InsertP[root,177777B,@eR];
+  b.rootPA_root.pa;
+  b.dirtyTree_TRUE;
+  SwapOutPage[root];
+  END;
+
+LookupPA:PROCEDURE[p:Page,i:Index] RETURNS[NN]=
+  BEGIN RETURN[LookupP[p,i].v[0]]; END;
+
+InsertP:PROCEDURE[p:Page,i:Index,e:Entry]= BEGIN p.dirty_TRUE;
+  (IF p.level=0 THEN bV.Insert ELSE bB.Insert)[p.ca,i,e];
+  END;
+
+LookupP:PROCEDURE[p:Page,i:Index] RETURNS[EntryR]= BEGIN
+  RETURN[(IF p.level=0 THEN bV.Lookup ELSE bB.Lookup)[p.ca,i]];
+  END;
+
+DeleteP:PROCEDURE[p:Page,i:Index]= BEGIN p.dirty_TRUE;
+  (IF p.level=0 THEN bV.Delete ELSE bB.Delete)[p.ca,i];
+  END;
+
+ItemsP:PROCEDURE[p:Page] RETURNS[CARDINAL]= BEGIN
+  RETURN[(IF p.level=0 THEN bV.Items ELSE bB.Items)[p.ca]]; END;
+
+Check:PROCEDURE[p:Page]= BEGIN
+  b:Tree=p.b; i:NN; n:NN=ItemsP[p]; e:EntryR;
+  thisIsPageOne:BOOLEAN=p=@b.self;
+  SELECT thisIsPageOne FROM
+    TRUE => IF p.pa#1 THEN ERROR;
+    ENDCASE => IF p.pa NOT IN [2..b.lastPA] THEN ERROR;
+  IF p.ca#@p.c OR LENGTH[p.c]#b.pageS THEN ERROR;
+  IF p.level>b.depth AND NOT p.deleted THEN ERROR;
+  IF b.rootPA NOT IN [2..b.lastPA] AND ~(b.rootPA=nullPA AND p.level=b.depth) THEN ERROR;
+  IF b.freePA>b.lastPA OR b.freePA=1 THEN ERROR;
+  --IF n>=2 THEN IF b.IsFirstBigger[LookupP[p,0].k,
+   --LookupP[p,n-1].k] THEN ERROR;
+  --IF n>=4 THEN IF b.AreTheyEqual[LookupP[p,n/2].k,
+     --LookupP[p,n/2-1].k] THEN ERROR;
+  IF p.level>0 THEN FOR i IN [0..n)
+    DO
+    e _ LookupP[p,i];
+    IF LENGTH[e.v]#1 OR e.v[0] NOT IN [2..b.lastPA] THEN ERROR;
+    IF LENGTH[e.k]=0 AND i>0 THEN ERROR;
+    ENDLOOP;
+  END;
+
+END.
+

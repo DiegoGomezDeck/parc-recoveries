@@ -1,0 +1,36 @@
+-- CoreDefs.mesa: the part of Laurel's Core interface that Poplar's AFiles uses.
+DIRECTORY
+SegmentDefs: FROM "SegmentDefs",
+ovD: FROM "OverviewDefs";
+
+crD: DEFINITIONS = BEGIN
+
+DMSUser: TYPE = RECORD[name: UserName, registry: Registry];
+UserName: TYPE = RECORD[s: STRING];
+Registry: TYPE = RECORD[s: STRING];
+UFilename: TYPE = RECORD[name: STRING];
+OpenMode: TYPE = {read, update};
+PageNumber: TYPE = CARDINAL;
+PageByte: TYPE = CARDINAL;
+
+UFileHandle: TYPE = POINTER TO UFileObject;
+UFileObject: TYPE = RECORD[
+	access: OpenMode,
+	lastFilePage: PageNumber,	-- the first data page is 0
+	byteFF: PageByte,	-- first free byte on lastFilePage
+	handle: SegmentDefs.FileHandle];
+
+OpenFile: PROCEDURE[user: DMSUser, filename: UFilename, mode: OpenMode]
+	RETURNS[ovD.ErrorCode, UFileHandle];
+CloseFile: PROCEDURE[UFileHandle] RETURNS[ovD.ErrorCode];
+DeleteFile: PROCEDURE[UFileHandle] RETURNS[ovD.ErrorCode];
+UFileTruncate: PROCEDURE[lastPage: PageNumber, byteFF: PageByte, uFH: UFileHandle]
+	RETURNS[ovD.ErrorCode];
+ReadPages: PROCEDURE[buffer: POINTER, byteCount: CARDINAL,
+		pageNumber: PageNumber, uFH: UFileHandle]
+	RETURNS[erc: ovD.ErrorCode, bytesRead: CARDINAL];
+WritePages: PROCEDURE[buffer: POINTER, byteCount: CARDINAL,
+		pageNumber: PageNumber, uFH: UFileHandle]
+	RETURNS[erc: ovD.ErrorCode];
+
+END.

@@ -1,0 +1,98 @@
+--- TimeConvert.mesa
++++ TimeConvert.mesa
+@@ -1,16 +1,14 @@
+ -- TimeConvert.Mesa  Edited by Johnsson on 29-Jul-80  9:25:55
+ -- Copyright  Xerox Corporation 1979, 1980
++-- Mesa 6 source, adapted to the TimeDefs of Mesa 5: HardwareTime, no interface Time
+ 
+ DIRECTORY
+-  InlineDefs USING [BcplLongNumber, DIVMOD, LDIVMOD, LongNumber],
+-  StringDefs USING [AppendChar, AppendString],
+-  Time USING [],
+-  TimeDefs USING [
+-    BaseYear, currentParameters, currentTime, DaysInFourYears, DefaultTime,
+-    PackedTime, StartWeekDay, UnpackedTime, WestEast];
++  InlineDefs: FROM "InlineDefs",
++  StringDefs: FROM "StringDefs",
++  TimeDefs: FROM "TimeDefs";
+ 
+ TimeConvert: PROGRAM
+-  IMPORTS InlineDefs, StringDefs EXPORTS TimeDefs, Time SHARES TimeDefs =
++  IMPORTS InlineDefs, StringDefs EXPORTS TimeDefs SHARES TimeDefs =
+   BEGIN OPEN TimeDefs;
+ 
+   UP: TYPE = POINTER TO UnpackedTime;
+@@ -26,10 +24,10 @@
+     RETURN[quotient: q.lc, remainder: remainder]
+     END;
+ 
+-  CurrentDayTime, Current: PUBLIC PROCEDURE RETURNS [PackedTime] =
++  CurrentDayTime: PUBLIC PROCEDURE RETURNS [PackedTime] =
+     BEGIN
+-    t: InlineDefs.BcplLongNumber _ currentTime^;
+-    RETURN[LOOPHOLE[Number[num[highbits: t.highbits, lowbits: t.lowbits]]]]
++    t: HardwareTime _ currentTime^;
++    RETURN[LOOPHOLE[Number[num[highbits: t.high, lowbits: t.low]]]]
+     END;
+ 
+   TP: TYPE = RECORD [beginDST, endDST: CARDINAL, zone, zoneminutes: INTEGER];
+@@ -46,9 +44,6 @@
+   MonthTable: ARRAY [0..12] OF CARDINAL =
+     [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366];
+ 
+-  Unpack: PUBLIC PROCEDURE [p: PackedTime _ 0] RETURNS [unpacked: UnpackedTime] =
+-    UnpackDT;
+-
+   UnpackDT: PUBLIC PROCEDURE [p: PackedTime _ DefaultTime]
+     RETURNS [unp: UnpackedTime] =
+     BEGIN
+@@ -87,10 +82,7 @@
+     RETURN
+     END;
+ 
+-  InvalidTime, Invalid: PUBLIC ERROR = CODE;
+-
+-  Pack: PUBLIC PROCEDURE [UnpackedTime, BOOLEAN] RETURNS [time: PackedTime] =
+-    PackDT;
++  InvalidTime: PUBLIC ERROR = CODE;
+ 
+   PackDT: PUBLIC PROCEDURE [unp: UnpackedTime, computeDST: BOOLEAN _ TRUE]
+     RETURNS [time: PackedTime] =
+@@ -134,14 +126,9 @@
+     RETURN[((t.lc*24 + hour + tp.zone)*60 + minute + tp.zoneminutes)*60 + second]
+     END;
+ 
+-  Append: PUBLIC PROCEDURE [STRING, UnpackedTime, BOOLEAN] = AppendDayTime;
+-
+   AppendDayTime: PUBLIC PROCEDURE [
+-    s: STRING, unp: UnpackedTime, zone: BOOLEAN _ FALSE] =
++    s: STRING, unp: UnpackedTime] =
+     BEGIN
+-    z: INTEGER;
+-    KnownZones: TYPE = [4..10];
+-    zones: PACKED ARRAY KnownZones OF CHARACTER _ ['A, 'E, 'C, 'M, 'P, 'Y, 'H];
+     u: UP = @unp;
+     p: CARDINAL _ s.length;
+     m: CARDINAL;
+@@ -168,14 +155,6 @@
+     w2d[u.hour];
+     w2d[u.minute];
+     w2d[u.second];
+-    IF zone AND (z _ unp.zone) IN KnownZones THEN
+-      BEGIN OPEN StringDefs;
+-      c: CHARACTER _ IF unp.dst THEN 'D ELSE 'S;
+-      AppendChar[s, ' ];
+-      AppendChar[s, zones[z]];
+-      AppendChar[s, c];
+-      AppendChar[s, 'T];
+-      END;
+     RETURN
+     END;
+ 
+@@ -192,5 +171,5 @@
+     END;
+ 
+ 
+-  END..
++  END.
+ 

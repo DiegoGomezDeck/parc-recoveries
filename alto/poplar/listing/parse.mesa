@@ -1,0 +1,601 @@
+DIRECTORY
+PLDefs: FROM "PLDefs",
+DispDefs: FROM "DispDefs",
+ImageDefs: FROM "ImageDefs",
+IODefs: FROM "IODefs",
+StringDefs: FROM "StringDefs",
+MiscDefs: FROM "miscdefs",
+FileSystemDefs: FROM "FileSystemDefs",
+SystemDefs: FROM "SystemDefs";
+
+parse: PROGRAM IMPORTS DispDefs, P:PLDefs EXPORTS PLDefs = BEGIN
+--
+TokType: TYPE = PLDefs.TokType;
+NodeType: TYPE = PLDefs.NodeType;
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Register: TYPE = PLDefs.Register;
+--
+progstr: PLDefs.StreamRecord;
+currn: Node;
+TokTok,PeekTok: TokType;
+TokVal, PeekVal: UNSPECIFIED;
+nchar: CHARACTER;
+stcnt, linecnt, charcnt: CARDINAL;
+Fail,MTSt,Nail: Node;
+savinput: PLDefs.StreamRecord;
+checking: BOOLEAN _ FALSE; -- set by CheckRoutine, used by BinaryExp and FunctionBody
+-- dist: prog EOF
+-- prog: stmt { SEP prog } | stmt SEP
+-- stmt: var ASS stmt | exp
+-- ChoiceExp: ThenExp {PALT ThenExp}
+-- ThenExp: BinaryExp {RARR BinaryExp}
+-- BinaryExp: BinaryExp {(DIV | MAPPLY| GOBBLE| ITER | PLUS | MINUS | CATL | SEQUENCE | EQUAL) PrefixExp} | BinaryExp
+PrefixExp
+-- PrefixExp:  UNARY PrefixExp | PFUNC1 PrefixExp | MINUS PrefixExp | TILDE PrefixExp | SimpleExp {SEQOF | SEQOFC | OPT |
+DELETE}
+-- SimpleExp: STR | ID | ZARY | PFUNC | SCREEN | WILD | FAIL | HOLE | LB RB | LB prog RB | LC stmt RC | ID COLON  { =
+PrefixExp ;}prog | LB prog RB COLON { = PrefixExp ;} prog
+--     | LP stmt RP
+--
+-- Convention: peektok is the first token for each of the routines, e.g.
+--  peektok = STR for the Base
+
+CheckRoutine: PROCEDURE[sym: Symbol, prog, n2: Node]
+		RETURNS [ans: Node] =
+	BEGIN
+	rr: Register _ P.MRS[];
+	Ch: PROCEDURE[n:Node] RETURNS[BOOLEAN] =
+		BEGIN
+		IF n.Type = FCN AND n.parms.Type = EQUAL THEN
+			BEGIN
+			[] _ P.Eval[n, NIL];
+			END;
+		RETURN[TRUE];
+		END;
+	Ch1: PROCEDURE[n:Node] RETURNS[BOOLEAN] =
+		BEGIN
+		IF n.Type = EQUAL THEN
+			BEGIN
+			DispDefs.WF0["Missed Equality Check*n"];
+			DispDefs.Print[n];
+			END;
+		RETURN[TRUE];
+		END;
+	P.R[@prog];
+	IF prog.Type # STR THEN P.RErr["input to check not string"];
+	checking _ TRUE;
+	prog _ Dist[prog ! UNWIND => checking _ FALSE];
+	checking _ FALSE;
+	[] _ P.Eval[prog, NIL];
+	P.Preorder[prog, Ch];
+	P.Preorder[prog, Ch1];
+
+	ans _ Nail;
+	P.RRS[rr];
+	END;
+
+Dist: PUBLIC PROCEDURE [p: Node] RETURNS[Node] = BEGIN
+-- this is the kickoff routine - call only once
+-- p is the node to which has the string to be compiled
+n: Node _ NIL;
+rr: Register _ P.MRS[];
+progstr _ P.NewStream[p];
+P.R3[@progstr.node,@n,@savinput.node];
+savinput _ progstr;
+charcnt _ stcnt _ linecnt _ 1;
+nchar _ ' ;
+GetTok;				-- set up peek vals
+n _ Prog[];
+IF PeekTok ~= EOF THEN P.SErr["Parser expected EOF"L];
+P.Preorder[n,CheckPattern];
+P.RRS[rr];
+RETURN[n];
+END;
+
+CheckPattern: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+t: PLDefs.NodeType;
+t _ n.Type;
+IF t = PATTERN THEN RETURN[FALSE];		-- no sons are searched
+IF t = PFUNC OR t = PFUNC1 OR t = SEQOF OR t = SEQOFC OR t = OPT OR t = WILD OR t = HOLE THEN P.SErr["Pattern
+operator not surrounded by { }"L];
+RETURN[TRUE];
+END;
+
+Prog: PROCEDURE RETURNS [res: Node] = BEGIN
+rr: Register _ P.MRS[];
+res _ NIL;
+P.R[@res];
+res _ Stmt[];
+IF PeekTok = SEP THEN BEGIN
+	GetTok;
+	IF PeekTok ~= EOF THEN res _ P.Alloc[[PROG,,PROG[res,Prog[]]]];
+	END;
+P.RRS[rr];
+END;
+
+Stmt: PROCEDURE RETURNS[i: Node] = BEGIN
+rr: Register _ P.MRS[];
+i _ ChoiceExp[];
+P.R[@i];
+IF PeekTok = ASS THEN BEGIN
+	IF i.Type # ID THEN P.SErr["Missing ; or assignment to non-variable"L];
+	GetTok;
+	i _ P.Alloc[[ASS,,ASS[i,Stmt[]]]];
+	END;
+P.RRS[rr];
+RETURN[i];
+END;
+
+-- this parses left-assoc instead of right assoc.
+ChoiceExp: PROCEDURE RETURNS[Node] = BEGIN
+i,j: Node _ NIL;
+rr: Register _ P.MRS[];
+P.R2[@i,@j];
+IF PeekTok = PALT THEN i _ currn
+ELSE i _ ThenExp[];
+WHILE PeekTok =  PALT DO
+	GetTok;
+	j _ ThenExp[];
+	i _ P.Alloc[[PALT,,PALT[i,j]]]
+	ENDLOOP;
+P.RRS[rr];
+RETURN[i];
+
+END;
+
+ThenExp: PROCEDURE RETURNS[Node] = BEGIN
+i,j: Node _ NIL;
+rr: Register _ P.MRS[];
+P.R2[@i,@j];
+IF PeekTok = RARR THEN i _ currn
+ELSE i _ BinaryExp[];
+WHILE PeekTok =  RARR DO
+	GetTok;
+	j _ BinaryExp[];
+	i _ P.Alloc[[MATCH,,MATCH[i,j]]]
+	ENDLOOP;
+P.RRS[rr];
+RETURN[i];
+END;
+
+BinaryExp: PROCEDURE RETURNS[i: Node] = BEGIN
+loop: BOOLEAN _ TRUE;
+rr: Register _ P.MRS[];
+p: PLDefs.TokType _ PeekTok;
+i _ IF p = DIV OR p = MAPPLY OR p = GOBBLE OR p = ITER OR p = PLUS OR p = CATL OR p = SEQUENCE OR p = PLUS OR p
+= CATL OR p = SEQUENCE THEN currn ELSE PrefixExp[];
+P.R[@i];
+WHILE loop DO
+	loop _ TRUE;
+	SELECT PeekTok FROM
+	DIV => BEGIN
+		GetTok;
+		i _ P.Alloc[[APPLY,,APPLY[i,PrefixExp[]]]];
+		END;
+	MAPPLY => BEGIN
+		GetTok;
+		i _ P.Alloc[[MAPPLY,,MAPPLY[i,PrefixExp[]]]];
+		END;
+	GOBBLE => BEGIN
+		GetTok;
+		i _ P.Alloc[[GOBBLE,,GOBBLE[i,PrefixExp[]]]];
+		END;
+	ITER => BEGIN
+		GetTok;
+		i _ P.Alloc[[ITER,,ITER[i,PrefixExp[]]]];
+		END;
+	PLUS => BEGIN
+		GetTok;
+		i _ P.Alloc[[PLUS,,PLUS[i,PrefixExp[]]]];
+		END;
+	MINUS => BEGIN
+		GetTok;
+		i _ P.Alloc[[MINUS,,MINUS[i,PrefixExp[]]]];
+		END;
+	CATL => BEGIN
+		GetTok;
+		i _ P.Alloc[[CATL,,CATL[i,PrefixExp[]]]];
+		END;
+	SEQUENCE => BEGIN
+		GetTok;
+		i _ P.Alloc[[SEQUENCE,,SEQUENCE[i,PrefixExp[]]]];
+		END;
+	EQUAL => BEGIN
+		GetTok;
+		IF checking THEN
+			i _ P.Alloc[[EQUAL,,EQUAL[i,PrefixExp[]]]]
+		ELSE [] _ PrefixExp[];
+		END;
+	ENDCASE => BEGIN
+		-- check to see if this is a cat
+		-- the list below must be kept up to date.
+		-- It is those things in First[PreFixExp]
+		p _ PeekTok;
+		IF p = ID OR p = STR OR p = UNARY OR p = PFUNC1 OR p = LB OR p = LC OR p = LP OR p =
+
+		TILDE OR p = MINUS OR p = ZARY OR p = PFUNC OR p = SCREEN OR p = HOLE OR p = WILD
+		OR p = FAIL THEN i _ P.Alloc[[CAT,,CAT[i,PrefixExp[]]]]
+		ELSE loop _ FALSE;
+		END;
+	ENDLOOP;
+P.RRS[rr];
+RETURN[i];
+END;
+
+PrefixExp: PROCEDURE RETURNS[i:Node] = BEGIN
+s: Symbol;
+rr: Register;
+IF PeekTok = UNARY THEN BEGIN
+	GetTok;
+	s _ TokVal;
+	RETURN[P.Alloc[[UNARY,,UNARY[s,PrefixExp[]]]]];
+	END;
+IF PeekTok = PFUNC1 THEN BEGIN
+	GetTok;
+	s _ TokVal;
+	RETURN[P.Alloc[[PFUNC1,,PFUNC1[s,PrefixExp[]]]]];
+	END;
+IF PeekTok = TILDE THEN BEGIN
+	GetTok;
+	RETURN[P.Alloc[[TILDE,,TILDE[PrefixExp[]]]]];
+	END;
+IF PeekTok = MINUS THEN BEGIN
+	GetTok;
+	i _ P.MakeNUM[0];
+	rr _ P.MRS[];
+	P.R[@i];
+	i _ P.Alloc[[MINUS,,MINUS[i,PrefixExp[]]]];
+	P.RRS[rr];
+	RETURN;
+	END;
+i _ SimpleExp[];
+WHILE PeekTok = SEQOF OR PeekTok = SEQOFC OR PeekTok = OPT OR PeekTok = DELETE DO
+	IF PeekTok = SEQOF THEN BEGIN
+		GetTok;
+		i _ P.Alloc[[SEQOF,,SEQOF[i]]];
+		END
+	ELSE IF PeekTok = SEQOFC THEN BEGIN
+		GetTok;
+		i _ P.Alloc[[SEQOFC,,SEQOFC[i]]];
+		END
+	ELSE IF PeekTok = OPT THEN BEGIN
+		GetTok;
+		i _ P.Alloc[[OPT,,OPT[i]]];
+		END
+	ELSE IF PeekTok = DELETE THEN BEGIN
+		GetTok;
+		i _ P.Alloc[[DELETE,,DELETE[i]]];
+		END;
+	ENDLOOP;
+END;
+
+SimpleExp: PROCEDURE RETURNS[t: Node] = BEGIN
+pans: POINTER TO Node;
+SELECT PeekTok FROM
+STR =>	BEGIN GetTok; RETURN[TokVal]; END;
+ID =>	BEGIN
+	rr: Register_ P.MRS[];
+	GetTok;
+	t _ P.Alloc[[ID,,ID[TokVal]]];
+	P.R[@t];
+	IF PeekTok = COLON THEN t _ FunctionBody[t];
+	P.RRS[rr];
+	RETURN;
+	END;
+ZARY => BEGIN GetTok; RETURN[P.Alloc[[ZARY,,ZARY[TokVal]]]]; END;
+PFUNC => BEGIN GetTok; RETURN[P.Alloc[[PFUNC,,PFUNC[TokVal]]]]; END;
+
+SCREEN => BEGIN GetTok; RETURN[currn] END;
+HOLE => BEGIN GetTok; RETURN[P.Alloc[[HOLE,,HOLE[]]]]; END;
+WILD => BEGIN GetTok; RETURN[P.Alloc[[WILD,,WILD[]]]]; END;
+FAIL => BEGIN GetTok; RETURN[Fail]; END;
+LB =>	BEGIN
+	rr: Register_ P.MRS[];
+	GetTok;
+	IF PeekTok = RB THEN BEGIN
+		GetTok;
+		RETURN[Nail];
+		END;
+	t _ P.Alloc[[LIST,,LIST[Prog[],Nail]]];
+	P.R[@t];
+	pans _ @t.listtail;
+	WHILE PeekTok = COMMA DO
+		GetTok;
+		pans^ _ P.Alloc[[LIST,,LIST[Prog[],Nail]]];
+		pans _ @pans.listtail;
+		ENDLOOP;
+	IF PeekTok ~= RB THEN P.SErr["Missing ']'"L];
+	GetTok;
+	IF PeekTok = COLON THEN t _ FunctionBody[t];
+	P.RRS[rr];
+	RETURN;
+	END;
+LP =>	BEGIN	-- used solely for parenthesization
+	GetTok;
+	t _ Prog[];
+	IF PeekTok ~= RP THEN P.SErr["Parser expected ')'"L];
+	GetTok;
+	RETURN[t];
+	END;
+LC =>	BEGIN
+	GetTok;
+	t _ Prog[];
+	IF PeekTok ~= RC THEN P.SErr["Parser expected '}'"L];
+	GetTok;
+	RETURN[P.Alloc[[PATTERN,,PATTERN[t]]]];
+	END;
+ENDCASE;
+P.SErr["Parser did not recognize Simple Expression"L];
+END;
+
+FunctionBody: PROCEDURE[bv: Node] RETURNS [b: Node] =
+	BEGIN
+	GetTok;
+	IF PeekTok = EQUAL THEN
+		BEGIN
+		rr: Register = P.MRS[];
+		testVal: Node _ NIL;
+		b _NIL;
+		P.R2[@testVal,@b];
+		GetTok;
+		testVal _ PrefixExp[];
+		IF PeekTok # SEP THEN P.SErr["Missing ; after :="];
+		GetTok;
+		IF checking THEN
+			bv _ P.Alloc[[EQUAL,,EQUAL[bv,testVal]]];
+		P.RRS[rr];
+		END;
+	b _ P.Alloc[[FCN,,FCN[bv, Prog[]]]];
+	END;
+
+GetTok: PROCEDURE = BEGIN
+wk: STRING _ [100];
+i: CARDINAL;
+sym: Symbol;
+got: BOOLEAN _ FALSE;
+c: CHARACTER;
+loop: BOOLEAN _ TRUE;
+uc: BOOLEAN;
+
+TokTok _ PeekTok;
+TokVal _ PeekVal;
+WHILE loop DO
+	loop _ FALSE;
+	WHILE nchar = '  OR nchar = IODefs.TAB OR nchar = IODefs.CR DO
+		[] _ GetNChar[]
+		ENDLOOP;
+	SELECT nchar FROM
+	0C => PeekTok _ EOF;
+	'" => BEGIN st: Node _ NIL;
+		rr: Register = P.MRS[];
+		PeekTok _ STR;
+		PeekVal _ MTSt;
+		P.R2[@PeekVal, @st];
+		i _ 0;
+		DO
+			IF i = wk.maxlength THEN
+				BEGIN
+				wk.length _ i;
+				st _ P.MakeSTR[wk];
+				PeekVal _ P.StringConcat[PeekVal, st];
+				i _ 0;
+				END;
+			wk[i] _ GetNChar[];
+			IF wk[i] = 0C THEN
+				P.SErr["String ran off end, probably omitted quote"L];
+			IF wk[i] = '" THEN
+				BEGIN
+				wk.length _ i;
+				st _ P.MakeSTR[wk];
+				PeekVal _ P.StringConcat[PeekVal, st];
+				EXIT;
+				END;
+			IF wk[i] = '^ THEN
+				wk[i] _ Usual[GetNChar[]];
+			i _ i + 1;
+			ENDLOOP;
+		P.RRS[rr];
+		END;
+	IN ['0..'9] => BEGIN
+		wk[0] _ nchar;
+		i _ 1;
+		WHILE i < wk.maxlength DO
+			wk[i] _ GetNChar[];
+			IF wk[i] = 0C THEN EXIT;
+			IF wk[i] ~IN ['0..'9] THEN EXIT;
+			i _ i + 1;
+			ENDLOOP;
+		IF i >= wk.maxlength THEN P.SErr["Number too long for parser"L];
+		wk.length _ i;
+		PeekTok _ STR;
+		PeekVal _ P.MakeSTR[wk];
+		got _ TRUE;
+		END;
+	'' => BEGIN		-- single quote, just like " except terminated diff.
+		i _ 0;
+		WHILE i < wk.maxlength AND (GetNChar[] IN ['A..'Z] OR nchar IN ['a..'z] OR nchar IN ['0..'9] OR nchar = '. OR
+		nchar = '^) DO
+			wk[i] _ IF nchar = '^ THEN Usual[GetNChar[]] ELSE nchar;
+			i _ i + 1;
+			ENDLOOP;
+		IF i >= wk.maxlength THEN P.SErr["String too long for parser"L];
+		wk.length _ i;
+		PeekTok _ STR;
+		PeekVal _ P.MakeSTR[wk];
+		got _ TRUE;
+		END;
+	'( => PeekTok _ LP;
+	') => PeekTok _ RP;
+	'[ => PeekTok _ LB;
+	'] => PeekTok _ RB;
+	'{ => PeekTok _ LC;
+
+	'} => PeekTok _ RC;
+	': => PeekTok _ COLON;
+	'~ => PeekTok _ TILDE;
+	'% => PeekTok _ ITER;
+	'@ => PeekTok _ SCREEN;
+	'/ => BEGIN
+		[] _ GetNChar[];
+		IF nchar ~= '/ THEN BEGIN
+			PeekTok _ DIV;
+			got _ TRUE;
+			END
+		ELSE BEGIN
+			[] _ GetNChar[];
+			IF nchar ~= '/ THEN BEGIN
+				PeekTok _ MAPPLY;
+				got _ TRUE;
+				END
+			ELSE PeekTok _ GOBBLE;
+			END;
+		END;
+	', => BEGIN
+		[] _ GetNChar[];
+		IF nchar = ', THEN PeekTok _ CATL
+		ELSE IF nchar = '! THEN BEGIN
+			PeekTok _ SEQOFC;
+			END
+		ELSE IF nchar ~= ', THEN BEGIN
+			PeekTok _ COMMA;
+			got _ TRUE;
+			END;
+		END;
+	'| => PeekTok _ PALT;
+	'. => BEGIN
+		[] _ GetNChar[];
+		IF nchar ~= '. THEN P.SErr["Unknown character '.'"L]
+		ELSE BEGIN
+			[] _ GetNChar[];
+			IF nchar ~= '. THEN P.SErr["Unknown character '.'"L]
+			ELSE PeekTok _ HOLE;
+			END;
+		END;
+	'+ => PeekTok _ PLUS;
+	'* => PeekTok _ DELETE;
+	'> => PeekTok _ RARR;
+	'# => PeekTok _ WILD;
+	'; => BEGIN
+		stcnt _ stcnt + 1;
+		PeekTok _ SEP;
+		END;
+	'_ => PeekTok _ ASS;
+	'= => PeekTok _ EQUAL;
+	'- => BEGIN
+		[] _  GetNChar[] ;
+		IF nchar = '- THEN BEGIN
+			[] _ GetNChar[];
+			IF nchar ~= '- THEN BEGIN
+				PeekTok _ SEQUENCE;
+				got _ TRUE;
+				END
+			ELSE BEGIN
+				DO
+					c _ GetNChar[];
+					IF c = 0C OR c = IODefs.CR THEN EXIT;
+					IF c ~= '- THEN LOOP;
+					c _ GetNChar[];
+					IF c = 0C OR c = IODefs.CR THEN EXIT;
+					IF c ~= '- THEN LOOP;
+					c _ GetNChar[];
+					IF c = '- OR c = 0C OR c = IODefs.CR THEN EXIT;
+					ENDLOOP;
+				loop _ TRUE;
+				got _ TRUE;
+
+				END
+			END
+		ELSE BEGIN
+			PeekTok _ MINUS;
+			got _ TRUE;
+			END;
+		END;
+	'? => PeekTok _ OPT;
+	'! => PeekTok _ SEQOF;
+	IN ['a..'z], IN ['A..'Z] => BEGIN
+		i _ 0;
+		uc _ FALSE;
+		WHILE nchar IN ['a..'z] OR nchar IN ['A..'Z] OR nchar IN ['0..'9] DO
+			wk[i] _ nchar;
+			uc _ uc OR nchar IN['A..'Z];
+			i _ i + 1;
+			[] _ GetNChar[];
+			ENDLOOP;
+		wk.length _ i;
+		sym _ P.Lookup[wk];
+		IF sym = NIL THEN BEGIN
+			IF ~uc AND i > 1 THEN P.SErr["Unknown primitive function name"L];
+			PeekTok _ ID;
+			PeekVal _ P.Insert[wk,ID,string,PLDefs.Unbound,PLDefs.Unbound];
+			END
+		ELSE BEGIN
+			PeekTok _ sym.tok;
+			PeekVal _ sym;
+			END;
+		got _ TRUE;
+		END;
+	ENDCASE => P.SErr["Unknown character"L];
+	IF ~got THEN [] _ GetNChar[];
+	ENDLOOP;
+END;
+
+SetCurrentNode: PUBLIC PROCEDURE[n:Node] = BEGIN
+currn _ n;
+END;
+
+GetNChar: PROCEDURE RETURNS [CHARACTER] = BEGIN
+IF nchar = IODefs.CR THEN savinput _ progstr;
+nchar _ P.Item[@progstr];
+IF nchar = IODefs.ControlZ THEN
+	WHILE (nchar _ P.Item[@progstr]) ~= IODefs.CR DO ENDLOOP;
+charcnt _ IF nchar = IODefs.CR THEN 1 ELSE charcnt + 1;
+IF nchar = IODefs.CR THEN linecnt _ linecnt + 1;
+RETURN[nchar];
+END;
+
+ErrorMsg: PUBLIC PROCEDURE[str,str1: STRING] = BEGIN
+c: CHARACTER;
+DispDefs.WF4["Line: %d Stmt: %d Char: %d, %s "L,linecnt,stcnt,charcnt,str];
+IF str1 ~= NIL THEN DispDefs.WF1["%s"L,str1];
+DispDefs.WF0["*n"L];
+DispDefs.WF0["In command "L];
+WHILE savinput.node ~= NIL DO
+	c _ P.Item[@savinput];
+	IF c = IODefs.CR THEN EXIT;
+	DispDefs.WF1["%c"L,c];
+	ENDLOOP;
+DispDefs.WF0["*n"L];
+END;
+
+ErrorMsg1: PUBLIC PROCEDURE[str: STRING, a: UNSPECIFIED] = BEGIN
+i: INTEGER _ a;
+DispDefs.WF4["Line: %d Stmt: %d Char: %d, %s "L,linecnt,stcnt,charcnt,str];
+DispDefs.WF1["%d"L,i];
+END;
+
+Usual: PROCEDURE[c: CHARACTER] RETURNS[CHARACTER] = BEGIN
+
+j: CARDINAL;
+SELECT c FROM
+'  =>		RETURN[' ];
+'" =>		RETURN['"];
+'^ =>		RETURN['^];
+IN ['0..'9] =>BEGIN
+	j _ (c - '0)*64;
+	j _ j + (GetNChar[] - '0) * 8;
+	j _ j + (GetNChar[] - '0);
+	RETURN[LOOPHOLE[j]];
+	END;
+ENDCASE => RETURN[nchar - 100B];
+END;
+
+ParseSetup: PUBLIC PROCEDURE = BEGIN
+SetCurrentNode[Nail];
+[] _ P.Insert["check"L,ZARY,proc,CheckRoutine,PLDefs.Unbound];
+[] _ P.Insert["fail"L,FAIL,unk,PLDefs.Unbound,PLDefs.Unbound];
+END;
+
+[Fail,MTSt,Nail] _ P.GetSpecialNodes[];
+END.
+

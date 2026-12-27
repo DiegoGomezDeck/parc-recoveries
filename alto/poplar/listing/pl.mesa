@@ -1,0 +1,359 @@
+DIRECTORY
+PLDefs: FROM "PLDefs",
+VMDefs: FROM "VMDefs",
+DispDefs: FROM "DispDefs",
+ImageDefs: FROM "ImageDefs",
+IODefs: FROM "IODefs",
+StringDefs: FROM "StringDefs",
+InlineDefs: FROM "InlineDefs",
+MiscDefs: FROM "miscdefs",
+FileSystemDefs: FROM "FileSystemDefs",
+StreamDefs: FROM "StreamDefs",
+SystemDefs: FROM "SystemDefs",
+TimeDefs: FROM "TimeDefs",
+DisplayDefs: FROM "DisplayDefs",
+EtherReportDefs: FROM "EtherReportDefs",
+RouteDefs: FROM "RouteDefs",
+OsStaticDefs: FROM "OsStaticDefs",
+BTDefs: FROM "BTDefs",
+SegmentDefs: FROM "SegmentDefs";
+
+pl: PROGRAM IMPORTS D1:DispDefs, DL1:DisplayDefs, IODefs, StringDefs, FileSystemDefs, ImageDefs, P:PLDefs, VM: VMDefs,
+TimeDefs, SystemDefs, StreamDefs, SegmentDefs, EtherReportDefs, RouteDefs, BTDefs, InlineDefs EXPORTS PLDefs
+SHARES StringDefs = BEGIN
+--
+TokType: TYPE = PLDefs.TokType;
+NodeType: TYPE = PLDefs.NodeType;
+Node: TYPE = PLDefs.Node;
+Symbol: TYPE = PLDefs.Symbol;
+Register: TYPE = PLDefs.Register;
+cdebug: BOOLEAN = PLDefs.cdebug;
+--
+tt: Node;
+debug: BOOLEAN _ cdebug;
+edfile: STRING _ [30];
+IMax: CARDINAL = 2;
+IStack: ARRAY[1..IMax] OF Node;
+numnodes: CARDINAL;
+Abort: BOOLEAN _ FALSE;
+MTSt,Fail,Nail: Node;
+
+-- for AmbushKeyStream
+comStream, keyStream: StreamDefs.StreamHandle;
+savedKeyStreamGet: PROCEDURE [StreamDefs.StreamHandle] RETURNS[UNSPECIFIED];
+charWaiting: BOOLEAN;
+firstChar: CHARACTER;
+
+AmbushKeyStream: PROCEDURE =
+        BEGIN
+            -- Points to where the system stopped reading the command line.
+            comfh: SegmentDefs.FileHandle = SegmentDefs.NewFile["com.cm"L, SegmentDefs.Read, SegmentDefs.OldFileOnly];
+            ch: CHARACTER;
+            comStream _ StreamDefs.CreateByteStream[comfh, SegmentDefs.Read];
+	BEGIN
+	    --skip over first word
+	    FOR ch _ 'x , comStream.get[comStream] UNTIL ch = ' 
+	        DO
+	        IF comStream.endof[comStream] THEN GOTO noMore;
+	        ENDLOOP;
+	FOR ch _ ' , comStream.get[comStream] WHILE ch = '     -- Skip leading blanks, if any.
+	        DO
+	        IF comStream.endof[comStream] THEN GOTO noMore;
+	        ENDLOOP;
+	charWaiting _ TRUE;
+	    firstChar _ ch;
+	    EXITS
+	        noMore => BEGIN comStream.destroy[comStream]; RETURN END;
+	END;
+
+            keyStream _ StreamDefs.GetCurrentKey[];
+            savedKeyStreamGet _ keyStream.get;
+            keyStream.get _ AmbushedGet;
+
+            END;
+
+AmbushedGet: PROCEDURE[StreamDefs.StreamHandle]
+	RETURNS[c: UNSPECIFIED] =
+	BEGIN
+	IF charWaiting THEN
+		BEGIN
+		charWaiting _ FALSE;
+		c _ firstChar;
+		END
+	ELSE c _ comStream.get[comStream];
+	IF comStream.endof[comStream] THEN
+		BEGIN
+		comStream.destroy[comStream];
+		keyStream.get _ savedKeyStreamGet;
+		END;
+	END;
+
+DayTimeRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] =
+BEGIN OPEN TimeDefs;
+str: STRING _ [40];
+AppendDayTime[str,UnpackDT[CurrentDayTime[]]];
+RETURN[P.MakeSTR[str]];
+END;
+
+SetDisplaySizeRoutine: PROCEDURE[s:Symbol,n1,n2: Node] RETURNS[Node] =
+BEGIN
+n: CARDINAL = VM.Cardinal[P.MakeInteger[n1]];
+DL1.SetSystemDisplaySize[n,n];
+RETURN[Nail];
+END;
+
+DefaultName: PROCEDURE[st: STRING] = BEGIN
+-- add .pl if no period is in filename
+i: CARDINAL;
+FOR i IN [0..st.length) DO
+	IF st[i] = '. THEN RETURN;
+	ENDLOOP;
+StringDefs.AppendString[st,".pl"L];
+END;
+
+Interactive: PROCEDURE[str: STRING] = BEGIN
+prog,tt: Node _ NIL;
+wk: STRING _ [PLDefs.sSize];
+i: CARDINAL;
+Setup[];
+FOR i IN [1.. IMax] DO
+	IStack[i] _ Nail;
+	ENDLOOP;
+DO
+	ENABLE BEGIN
+		UNWIND => BEGIN D1.WF0["XXX*n"L]; RETRY END;
+		IODefs.Rubout => BEGIN D1.WF0["XXX*n"L]; RETRY END;
+		P.EndDisplay => RETRY;
+		P.Interrupt => BEGIN
+			D1.WF0["**** Interrupt *****n"L];
+			RETRY;
+			END;
+		FileSystemDefs.FileDoesNotExist => BEGIN
+			D1.WF0["File Does Not Exist - Try Again*n"L];
+			RETRY;
+			END;
+		P.PBug => BEGIN
+			P.ErrorMsg["Poplar Bug!!"L,est];
+			RETRY;
+			END;
+		P.SErr => BEGIN
+			P.ErrorMsg["Syntax Error - "L,est];
+			RETRY;
+			END;
+
+		P.RErr => BEGIN
+			D1.WF1["Run-Time Error - %s *n"L,est];
+			RETRY;
+			END;
+		ANY => BEGIN
+			D1.WF0["Mysterious Poplar Bug!!!*n"];
+			RETRY;
+			END
+		END;
+	[] _ SystemDefs.PruneHeap[];
+	Reset[];
+	P.R2[@tt,@prog];
+	FOR i IN [1.. IMax] DO
+		P.R[@IStack[i]];
+		ENDLOOP;
+	IF str = NIL THEN BEGIN
+		IF prog ~= NIL AND prog.Type = STR AND P.Length[prog] < wk.maxlength  THEN P.MakeString[wk,prog];
+		[] _ IODefs.ReadEditedString[wk,REString,TRUE];
+		D1.WF0["*n"L];
+		END
+	ELSE BEGIN
+		StringDefs.AppendString[wk,str];
+		str _ NIL;
+		END;
+	IF StringDefs.EquivalentString[wk,"un"L] THEN BEGIN
+		PopI[];
+		PrintTop;
+		LOOP
+		END
+	ELSE IF StringDefs.EquivalentString[wk,"reset"L] THEN EXIT
+	ELSE IF StringDefs.EquivalentString[wk,"?"L] THEN BEGIN
+		D1.WF0["Any Poplar stmt, reset for reset, un for backup, ESC for last command,*n"L];
+		D1.WF0["percent for the debugging interface, quit to return to the O.S.*n"L];
+		D1.WF0["$file to run file*n"L];
+		LOOP;
+		END
+	ELSE IF StringDefs.EquivalentString[wk,"%"L] THEN BEGIN
+		prog _ NIL;
+		Main[];
+		EXIT;
+		END
+	ELSE IF StringDefs.EquivalentString[wk,"quit"L] THEN BEGIN
+		Abort _ TRUE;
+		EXIT;
+		END
+	ELSE IF StringDefs.EquivalentString[wk,"more"L] THEN BEGIN
+		[] _ D1.ToggleMore[];
+		PrintTop;
+		[] _ D1.ToggleMore[];
+		LOOP;
+		END
+	ELSE IF wk[0] = '$ THEN BEGIN
+		FOR i IN [0.. wk.length - 1) DO
+			wk[i] _ wk[i + 1];
+			ENDLOOP;
+		wk.length _ wk.length - 1;
+		DefaultName[wk];
+		prog _ P.MakeSTR[wk];
+		prog _ P.FileRoutine[NIL,prog,NIL];
+		IF prog.Type = FAIL THEN LOOP;
+		Reset[];
+		P.R2[@tt,@prog];
+		FOR i IN [1.. IMax] DO
+			P.R[@IStack[i]];
+			ENDLOOP;
+		END
+	ELSE IF wk.length = 0 THEN LOOP
+	ELSE prog _ P.MakeSTR[wk];
+	IF IStack[1].Type = FAIL THEN IStack[1] _ MTSt;			-- kludge
+	P.SetCurrentNode[IStack[1]];
+	tt _ P.Dist[prog];
+	IF tt.Type = ASS THEN []_P.Eval[tt,NIL]
+
+	ELSE BEGIN
+		PushI[P.Eval[tt,NIL]];
+		PrintTop;
+		END;
+	ENDLOOP;
+Cleanup[];
+END;
+
+Main: PROCEDURE = BEGIN
+wk: STRING _ [PLDefs.sSize];
+prog: Node _ NIL;
+c: CHARACTER;
+DO
+	IODefs.WriteChar['%];
+	c _ IODefs.ReadChar[];
+	SELECT c FROM
+	't,'T => BEGIN
+		D1.WF0["Toggle debug, now "L];
+		debug _ ~debug;
+		IF debug THEN D1.WF0["TRUE*n"L] ELSE D1.WF0["FALSE*n"L];
+		END;
+	'q,'Q => BEGIN
+		D1.WF0["Quit [Confirm] "L];
+		IF D1.Confirm[] THEN BEGIN
+			D1.WF0["*n"L];
+			RETURN;
+			END;
+		D1.WF0["*n"L];
+		END;
+	'a,'A => BEGIN
+		D1.WF0["Abort [Confirm] "L];
+		IF D1.Confirm[] THEN ImageDefs.AbortMesa[];
+		END;
+	' ,'p,'P => BEGIN
+		IF c ~= '  THEN D1.WF0["Program:"L];
+		D1.WF0[" "L];
+		IF prog ~= NIL THEN P.MakeString[wk,prog];
+		IODefs.ReadLine[wk];
+		Setup[];
+		prog _ P.MakeSTR[wk];
+		D1.WF0["Start:*n"L];
+		IF P.Length[prog] ~= 0 THEN tt _ P.Dist[prog];
+		P.R[@tt];
+		P.ParseTree[tt];
+		END;
+	ENDCASE => D1.WF0["*n"L];
+	ENDLOOP;
+END;
+
+PrintTop: PROCEDURE =
+	BEGIN
+	D1.ClearScreen[];
+	[] _ D1.ToggleMore[];
+	IF IStack[1].Type = STR THEN
+		BEGIN
+		D1.PrintString[IStack[1]];
+		D1.WF0["*n"L];
+		END
+	ELSE D1.Print[IStack[1]];
+	[] _ D1.ToggleMore[];
+	END;
+
+IsDebug: PUBLIC PROCEDURE RETURNS[BOOLEAN] = BEGIN
+RETURN[debug];
+END;
+
+PushI: PROCEDURE[n: Node] = BEGIN
+i: CARDINAL;
+FOR i DECREASING IN [1..IMax) DO
+	IStack[i + 1] _ IStack[i];
+	ENDLOOP;
+IStack[1] _ n;		-- this is the top of stack
+
+END;
+
+PopI: PROCEDURE = BEGIN
+i: CARDINAL;
+FOR i IN [2..IMax] DO
+	IStack[i-1] _ IStack[i];
+	ENDLOOP;
+IStack[IMax] _ Nail;
+END;
+
+REString: PROCEDURE[c: CHARACTER] RETURNS[a: BOOLEAN] = BEGIN
+a _ c = IODefs.CR;
+END;
+
+CountDepth: PROCEDURE[n: Node] RETURNS[BOOLEAN] = BEGIN
+numnodes _ numnodes + 1;
+RETURN[TRUE];
+END;
+
+StartUp: PROCEDURE = BEGIN
+DL1.SetSystemDisplaySize[0,0];
+DL1.SetSystemDisplaySize[35,35];
+IF InlineDefs.BITAND[LOOPHOLE[177035B, POINTER]^,1] = 0 THEN -- Spare1 is down
+	BEGIN
+	ImageDefs.MakeImage["Poplar.Image"L];
+	[] _EtherReportDefs.Report[[3,200B,[0,32B]],
+						-- my socket on Maxc
+				LOOPHOLE[OsStaticDefs.OsStatics.UserName],
+				(OsStaticDefs.OsStatics.UserName.length + 2)/2];
+	AmbushKeyStream[];
+	END;
+D1.WF0["Poplar Version 0.2 Welcomes You*n"L];
+END;
+
+Setup: PROCEDURE = BEGIN
+P.StoreSetup[];					-- inserts don't work till this is done
+VM.VMSetup[];
+P.ParseSetup[];
+P.SupSetup[];
+P.StringSetup[];
+RouteDefs.Route1Setup[];
+RouteDefs.Route2Setup[];
+P.StatSetup[];
+BTDefs.Setup;
+D1.DispSetup[];
+[] _ P.Insert["daytime"L,ZARY,proc,DayTimeRoutine,PLDefs.Unbound];
+[] _ P.Insert["setdisplaysize"L,ZARY,proc,SetDisplaySizeRoutine,PLDefs.Unbound];
+LOOPHOLE[424B,POINTER]^ _ 500;-- mouse X coord.
+LOOPHOLE[425B,POINTER]^ _ 650;-- mouse Y coord.
+END;
+
+Cleanup: PROCEDURE = BEGIN
+P.StringCleanup[];
+P.StoreCleanup[];
+VM.VMCleanup[];
+END;
+
+Reset: PROCEDURE = BEGIN
+P.StoreReset[];
+P.SupReset[];
+D1.DispReset[];
+END;
+
+-- main program
+StartUp[];
+[Fail,MTSt, Nail] _ P.GetSpecialNodes[];
+WHILE ~Abort DO Interactive[NIL] ENDLOOP;
+ImageDefs.StopMesa[];
+END.
+

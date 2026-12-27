@@ -1,0 +1,21 @@
+--FileSystemDefs.Mesa
+DIRECTORY FilePageUseDefs: FROM "FilePageUseDefs";
+
+FileSystemDefs: DEFINITIONS = BEGIN
+FileSystem:TYPE = POINTER TO RECORD[CARDINAL,CARDINAL]; -- just a unique type
+
+Login: PROCEDURE[type: CHARACTER, serverMachine, name, password: STRING] RETURNS [FileSystem];
+Logout: PROCEDURE[FileSystem];
+Delete: PROCEDURE [FileSystem, STRING];
+Open: PROCEDURE
+      [fs: FileSystem, fileName: STRING, mode: OpenMode]
+	  RETURNS [FilePageUseDefs.FileHandle];
+OpenMode: TYPE = {read, write, create};
+
+NextDirectoryName: PROCEDURE [FileSystem, STRING];
+
+FileDoesNotExist: SIGNAL; -- open for reading or writing, resuming creates file
+FileAlreadyExists: SIGNAL; -- create and open on Alto, resuming causes overwrite
+BadFileSystem: ERROR;
+
+END.
