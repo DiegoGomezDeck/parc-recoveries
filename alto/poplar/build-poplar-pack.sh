@@ -2,6 +2,7 @@
 # Usage: ./build-poplar-pack.sh [poplar.dsk44]
 
 set -euo pipefail
+export LC_ALL=C
 
 readonly ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$ROOT/../shared/diablo44.sh"
