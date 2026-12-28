@@ -1,5 +1,7 @@
 # Messenger, which wakes the Alto of the person you call (1981)
 
+**This recipe has moved to [Interim, `recoveries/alto/messenger`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/messenger), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-messenger`.

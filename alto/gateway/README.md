@@ -1,5 +1,7 @@
 # The Gateway, and the programs that came over the network
 
+**This recipe has moved to [Interim, `recoveries/alto/gateway`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/gateway), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-netexec`. It has the programs over the network; `time-server` and `network-names` have the time and the names of the machines. The disks of the Gateway are almost the same as the one of this recipe.

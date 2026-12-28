@@ -1,5 +1,7 @@
 # The chip of the optical mouse (1981)
 
+**This recipe has moved to [Interim, `recoveries/alto/optical-mouse`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/optical-mouse), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `optical-mouse`.

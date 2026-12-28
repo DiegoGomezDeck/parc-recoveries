@@ -1,5 +1,7 @@
 # Electronic mail: Laurel, and the server that kept the letters
 
+**This recipe has moved to [Interim, `recoveries/alto/mail`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/mail), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-mail`.

@@ -1,5 +1,7 @@
 # Straw, photographs on the page (1980)
 
+**This recipe has moved to [Interim, `recoveries/alto/straw`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/straw), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `straw`.

@@ -1,5 +1,7 @@
 # Beads, squeezing a chip (1979)
 
+**This recipe has moved to [Interim, `recoveries/alto/beads`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/beads), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `beads`.

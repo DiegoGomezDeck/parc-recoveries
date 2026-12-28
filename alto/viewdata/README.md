@@ -1,5 +1,7 @@
 # ViewData, surfaces in 3D from a table of numbers (1977)
 
+**This recipe has moved to [Interim, `recoveries/alto/viewdata`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/viewdata), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `viewdata`. Its table of numbers is another one.

@@ -1,5 +1,7 @@
 # The loose boot files of the museum
 
+**This recipe has moved to [Interim, `recoveries/alto/boot-files`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/boot-files), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `alto-boots`. `keytest` and `reversi` start one of its programs each.

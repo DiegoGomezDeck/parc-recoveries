@@ -1,5 +1,7 @@
 # Running Gypsy (1975) again
 
+**This recipe has moved to [Interim, `recoveries/alto/gypsy`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/gypsy), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `gypsy`.

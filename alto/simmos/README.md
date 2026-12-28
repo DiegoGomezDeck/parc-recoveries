@@ -1,5 +1,7 @@
 # SimMOS, trying a chip before making it (1980)
 
+**This recipe has moved to [Interim, `recoveries/alto/simmos`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/simmos), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `simmos`. Its disk is a little different.

@@ -1,5 +1,7 @@
 # The games of the Xerox Alto
 
+**This page has moved to [Interim, `recoveries/alto/wallpapers/games`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/wallpapers/games), where it goes on. This copy does not change any more.**
+
 [All the wallpapers](../README.md)
 
 <img src="images/games.png" width="60%" alt="25 games of the Alto">

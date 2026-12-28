@@ -1,5 +1,7 @@
 # Poppy, links between documents (1978)
 
+**This recipe has moved to [Interim, `recoveries/alto/poppy`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/poppy), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demos `poppy` or `network-poppy`. The second one has the documents on a file server.

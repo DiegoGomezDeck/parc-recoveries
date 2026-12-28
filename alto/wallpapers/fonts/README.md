@@ -1,5 +1,7 @@
 # Screen fonts of the Xerox Alto
 
+**This page has moved to [Interim, `recoveries/alto/wallpapers/fonts`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/wallpapers/fonts), where it goes on. This copy does not change any more.**
+
 [All the wallpapers](../README.md)
 
 <img src="images/words.png" width="48%" alt="Words and characters in the fonts of the Alto"> <img src="images/names.png" width="48%" alt="108 fonts, each writing its own name">

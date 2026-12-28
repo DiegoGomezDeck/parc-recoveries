@@ -1,5 +1,7 @@
 # DDS, a file manager with the mouse (1980)
 
+**This recipe has moved to [Interim, `recoveries/alto/dds`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/dds), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `dds`.

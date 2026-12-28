@@ -1,5 +1,7 @@
 # Wallpapers of the Xerox Alto
 
+**This recipe has moved to [Interim, `recoveries/alto/wallpapers`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/wallpapers), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 What the screen of the Alto showed, in seven pictures made of its own dots. Nothing is redrawn. All of them are 3:4 and upright, like the screen of the Alto, which had 606 x 808 dots.

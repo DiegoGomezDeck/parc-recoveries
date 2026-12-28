@@ -1,5 +1,7 @@
 # Crumple, small and secret files (1977)
 
+**This recipe has moved to [Interim, `recoveries/alto/crumple`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/crumple), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `crumple`.

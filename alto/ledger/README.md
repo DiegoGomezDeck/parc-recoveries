@@ -1,5 +1,7 @@
 # Ledger, the accounts of a home (1981)
 
+**This recipe has moved to [Interim, `recoveries/alto/ledger`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/ledger), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the room `network-ledger`. It prints the book on a Dover.

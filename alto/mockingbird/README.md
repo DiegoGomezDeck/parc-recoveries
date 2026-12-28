@@ -1,5 +1,7 @@
 # Mockingbird, a score editor (1982), backported from the Dorado to the Alto
 
+**This recipe has moved to [Interim, `recoveries/alto/mockingbird`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/mockingbird), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `mockingbird`.

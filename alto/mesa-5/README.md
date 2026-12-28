@@ -1,5 +1,7 @@
 # Mesa 5 (1979)
 
+**This recipe has moved to [Interim, `recoveries/alto/mesa-5`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/mesa-5), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `mesa5`.

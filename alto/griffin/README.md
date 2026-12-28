@@ -1,5 +1,7 @@
 # Griffin, color illustrations (1981)
 
+**This recipe has moved to [Interim, `recoveries/alto/griffin`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/griffin), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `griffin`. Its disk has two more pictures.

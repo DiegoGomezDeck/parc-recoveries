@@ -1,5 +1,7 @@
 # UGH, an outline editor in the style of NLS (1976)
 
+**This recipe has moved to [Interim, `recoveries/alto/ugh`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/ugh), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `ugh`. Its sample outline is another one.

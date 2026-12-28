@@ -1,5 +1,7 @@
 # A letter, from curves to Bravo (FRED and PrePress)
 
+**This recipe has moved to [Interim, `recoveries/alto/fred`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/fred), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `fred`.

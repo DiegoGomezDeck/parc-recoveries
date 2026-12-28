@@ -1,5 +1,7 @@
 # TeX of Xerox PARC (1980), a partial backport to the Alto
 
+**This recipe has moved to [Interim, `recoveries/alto/tex`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/tex), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demos `tex` or `network-tex`. The second one prints on a Dover.

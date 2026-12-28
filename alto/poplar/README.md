@@ -1,5 +1,7 @@
 # Poplar, text and endless lists (1979)
 
+**This recipe has moved to [Interim, `recoveries/alto/poplar`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/poplar), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `poplar`. Its disk is the one of this recipe, already compiled, with one small file of ours more, `programs.txt`.

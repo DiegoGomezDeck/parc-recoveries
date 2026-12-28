@@ -1,5 +1,7 @@
 # ALE, plans of a house (1980)
 
+**This recipe has moved to [Interim, `recoveries/alto/ale`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/ale), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `ale`.

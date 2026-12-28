@@ -1,5 +1,7 @@
 # Games that came over the network
 
+**This recipe has moved to [Interim, `recoveries/alto/netboot-games`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/netboot-games), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demos `netboot-games` or `iran-wars`.

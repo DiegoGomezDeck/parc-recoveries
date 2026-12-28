@@ -1,5 +1,7 @@
 # BASIC, and a kaleidoscope, inside the mail program (1983)
 
+**This recipe has moved to [Interim, `recoveries/alto/laurel-basic`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/laurel-basic), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demos `basic` or `kal`.

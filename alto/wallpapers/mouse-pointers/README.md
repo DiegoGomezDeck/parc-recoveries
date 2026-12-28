@@ -1,5 +1,7 @@
 # Mouse pointers of the Xerox Alto
 
+**This page has moved to [Interim, `recoveries/alto/wallpapers/mouse-pointers`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/wallpapers/mouse-pointers), where it goes on. This copy does not change any more.**
+
 [All the wallpapers](../README.md)
 
 <img src="images/mouse-pointers.png" width="60%" alt="108 mouse pointers of the Alto">

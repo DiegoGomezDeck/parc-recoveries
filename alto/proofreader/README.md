@@ -1,5 +1,7 @@
 # ProofReader, a spelling checker (1976)
 
+**This recipe has moved to [Interim, `recoveries/alto/proofreader`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/proofreader), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `proofreader`.

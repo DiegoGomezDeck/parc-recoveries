@@ -1,5 +1,7 @@
 # MenuEdit, an interface drawn with the mouse (1978)
 
+**This recipe has moved to [Interim, `recoveries/alto/menuedit`](https://github.com/DiegoGomezDeck/Interim/tree/main/recoveries/alto/menuedit), where it goes on. This copy does not change any more.**
+
 [More recipes: other software of Xerox PARC, running again](../../README.md)
 
 To see it in [Interim](https://github.com/DiegoGomezDeck/Interim), our own emulator, open the demo `menuedit`.
